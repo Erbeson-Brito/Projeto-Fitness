@@ -87,7 +87,3 @@ Como o site hoje não tem backend, essa etapa depende da primeira: uma API e um 
 ## Autor
 
 Erbeson Brito de Souza, 22 anos, estudante da Faculdade de Análise e Desenvolvimento de Sistemas (ADS).
-
-## Licença
-
-Uso livre para estudo. Defina a licença antes de publicar o projeto como open source.
