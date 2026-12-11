@@ -1,4 +1,4 @@
-# HealthMeta — site-fitness-v2
+# HealthMeta — site-fitness
 
 Site educativo de saúde e alimentação (*"Sua meta, seu centro, sua força"*), em HTML/CSS/JS puro — sem build, sem dependências de servidor. Basta abrir o `index.html`.
 
