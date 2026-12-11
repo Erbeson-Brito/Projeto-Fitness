@@ -67,7 +67,7 @@
           </div>
 
           <figure class="prato-visual" style="margin:0">
-            <img class="hero-foto" src="https://images.pexels.com/photos/34227769/pexels-photo-34227769.jpeg?auto=compress&cs=tinysrgb&w=900" alt="Bowl com frango grelhado, quinoa e vegetais frescos" loading="eager" />
+            <img class="hero-foto" src="https://images.pexels.com/photos/34227769/pexels-photo-34227769.jpeg?auto=compress&cs=tinysrgb&w=900" alt="Bowl com frango grelhado, quinoa e vegetais frescos" loading="eager" onload="this.classList.add('loaded')" onerror="this.classList.add('loaded')" />
             <div class="rotulo-topo"><strong>Seu prato ideal</strong><span class="tag">50 · 25 · 25</span></div>
             <div class="barra-proporcao" role="img" aria-label="Proporção do prato ideal: metade vegetais, um quarto proteína, um quarto carboidrato integral">
               <span style="background:var(--navy);flex:2"></span><span style="background:var(--red);flex:1"></span><span style="background:#B8AE97;flex:1"></span>
@@ -98,17 +98,17 @@
 
           <h2 class="secao-titulo">Comece aprendendo — 2 minutos</h2>
           <p class="muted">Os três conceitos que mudam tudo na hora de montar um prato:</p>
-          <div class="grid-3" id="conceitos-destaque"></div>
+          <div class="grid-3" id="conceitos-destaque" aria-busy="true"><div class="card skel-card" aria-hidden="true"><div class="skel skel-line w50"></div><div class="skel skel-line w90"></div><div class="skel skel-line w70"></div></div><div class="card skel-card" aria-hidden="true"><div class="skel skel-line w50"></div><div class="skel skel-line w90"></div><div class="skel skel-line w70"></div></div><div class="card skel-card" aria-hidden="true"><div class="skel skel-line w50"></div><div class="skel skel-line w90"></div><div class="skel skel-line w70"></div></div></div>
           <p style="margin-top:14px"><a class="btn btn-navy btn-sm" href="#aprender">Ver os 6 conceitos →</a></p>
 
           <h2 class="secao-titulo">Pratos em destaque para o seu gosto</h2>
           <p class="muted">Brasileiro caseiro, mediterrâneo leve, asiático umami… escolha por onde vai a sua fome hoje.</p>
-          <div class="grid-3" id="pratos-destaque"></div>
+          <div class="grid-3" id="pratos-destaque" aria-busy="true"><article class="card prato-card skel-card" aria-hidden="true"><div class="skel skel-img"></div><div class="prato-corpo"><div class="skel skel-line w70"></div><div class="skel skel-line w50"></div><div class="skel skel-line w90"></div></div></article><article class="card prato-card skel-card" aria-hidden="true"><div class="skel skel-img"></div><div class="prato-corpo"><div class="skel skel-line w70"></div><div class="skel skel-line w50"></div><div class="skel skel-line w90"></div></div></article><article class="card prato-card skel-card" aria-hidden="true"><div class="skel skel-img"></div><div class="prato-corpo"><div class="skel skel-line w70"></div><div class="skel skel-line w50"></div><div class="skel skel-line w90"></div></div></article></div>
           <p style="margin-top:14px"><a class="btn btn-primary btn-sm" href="#pratos">Explorar todos os pratos →</a></p>
 
           <h2 class="secao-titulo">E para acompanhar? As bebidas</h2>
           <p class="muted">Água aromatizada, suco verde, chá de hibisco… e o custo escondido do refrigerante, com fotos reais e comparação de açúcar e calorias.</p>
-          <div class="grid-3" id="bebidas-destaque"></div>
+          <div class="grid-3" id="bebidas-destaque" aria-busy="true"><article class="card bebida-card skel-card" aria-hidden="true"><div class="skel skel-img"></div><div class="bebida-corpo"><div class="skel skel-line w70"></div><div class="skel skel-line w90"></div><div class="skel skel-line w60"></div></div></article><article class="card bebida-card skel-card" aria-hidden="true"><div class="skel skel-img"></div><div class="bebida-corpo"><div class="skel skel-line w70"></div><div class="skel skel-line w90"></div><div class="skel skel-line w60"></div></div></article><article class="card bebida-card skel-card" aria-hidden="true"><div class="skel skel-img"></div><div class="bebida-corpo"><div class="skel skel-line w70"></div><div class="skel skel-line w90"></div><div class="skel skel-line w60"></div></div></article></div>
           <p style="margin-top:14px"><a class="btn btn-navy btn-sm" href="#bebidas">Ver todas as bebidas →</a></p>
         </div>
 
@@ -141,14 +141,14 @@
           <h1 class="titulo-pagina">O que você está comendo, afinal?</h1>
           <p class="muted" style="max-width:68ch">Seis conceitos explicados sem jargão: o que é, para que serve no seu corpo, onde encontrar — e uma dica prática para aplicar hoje. Toque em cada conceito para explorar.</p>
           <div class="conceitos-nav" id="conceitos-nav" role="tablist" aria-label="Conceitos de alimentação"></div>
-          <div id="conceito-detalhe"></div>
+          <div id="conceito-detalhe" aria-busy="true"><article class="card conceito-detalhe skel-card" aria-hidden="true"><div class="conceito-principal"><div class="skel skel-line w40"></div><div class="skel skel-line w70" style="height:30px"></div><div class="skel skel-line"></div><div class="skel skel-line w90"></div><div class="skel skel-line w60"></div></div><div class="conceito-lateral"><div class="skel skel-dark w60"></div><div class="skel skel-dark"></div><div class="skel skel-dark w80"></div></div></article></div>
 
           <h2 class="secao-titulo">Todos os conceitos</h2>
-          <div class="grid-3" id="conceitos-grid"></div>
+          <div class="grid-3" id="conceitos-grid" aria-busy="true"><div class="card skel-card" aria-hidden="true"><div class="skel skel-line w50"></div><div class="skel skel-line w90"></div><div class="skel skel-line w70"></div><div class="skel skel-line w80"></div></div><div class="card skel-card" aria-hidden="true"><div class="skel skel-line w50"></div><div class="skel skel-line w90"></div><div class="skel skel-line w70"></div><div class="skel skel-line w80"></div></div><div class="card skel-card" aria-hidden="true"><div class="skel skel-line w50"></div><div class="skel skel-line w90"></div><div class="skel skel-line w70"></div><div class="skel skel-line w80"></div></div></div>
 
           <h2 class="secao-titulo">Referências que inspiram este cardápio</h2>
           <p class="muted">Não inventamos moda: nossas proporções e pratos se inspiram no Guia Alimentar brasileiro, no prato saudável de Harvard, na fórmula do PF da Rita Lobo/Panelinha e nos bowls de restaurantes famosos como Sweetgreen, DIG e Boali. Toque para conhecer cada fonte:</p>
-          <div class="grid-3" id="referencias-grid"></div>
+          <div class="grid-3" id="referencias-grid" aria-busy="true"><div class="card skel-card" aria-hidden="true"><div class="skel skel-line w40"></div><div class="skel skel-line w80"></div><div class="skel skel-line w90"></div><div class="skel skel-line w60"></div></div><div class="card skel-card" aria-hidden="true"><div class="skel skel-line w40"></div><div class="skel skel-line w80"></div><div class="skel skel-line w90"></div><div class="skel skel-line w60"></div></div><div class="card skel-card" aria-hidden="true"><div class="skel skel-line w40"></div><div class="skel skel-line w80"></div><div class="skel skel-line w90"></div><div class="skel skel-line w60"></div></div></div>
 
           <h2 class="secao-titulo">O prato ideal em uma imagem</h2>
           <p class="muted">Não é uma regra rígida — é um ponto de partida visual usado em educação nutricional:</p>
@@ -189,12 +189,12 @@
             </div>
             <p class="pequeno muted" id="pratos-contagem" style="margin:.7rem 0 0"></p>
           </div>
-          <div class="grid-3" id="pratos-grid"></div>
+          <div class="grid-3" id="pratos-grid" aria-busy="true"><article class="card prato-card skel-card" aria-hidden="true"><div class="skel skel-img"></div><div class="prato-corpo"><div class="skel skel-line w70"></div><div class="skel skel-line w50"></div><div class="skel skel-line w90"></div></div></article><article class="card prato-card skel-card" aria-hidden="true"><div class="skel skel-img"></div><div class="prato-corpo"><div class="skel skel-line w70"></div><div class="skel skel-line w50"></div><div class="skel skel-line w90"></div></div></article><article class="card prato-card skel-card" aria-hidden="true"><div class="skel skel-img"></div><div class="prato-corpo"><div class="skel skel-line w70"></div><div class="skel skel-line w50"></div><div class="skel skel-line w90"></div></div></article></div>
 
           <h2 class="secao-titulo" id="montador-titulo">Ou monte o seu prato</h2>
           <p class="muted">Cinco escolhas e pronto: base + proteína + vegetais + gordura boa + toque de sabor. Os macros são somados na hora (valores aproximados).</p>
           <div class="montador">
-            <div class="card" id="montador-grupos"></div>
+            <div class="card" id="montador-grupos" aria-busy="true"><div class="skel-card" aria-hidden="true"><div class="skel skel-line w50"></div><div class="skel skel-line w90"></div><div class="skel skel-line w70"></div><div class="skel skel-line w40" style="margin-top:18px"></div><div class="skel skel-line w80"></div></div></div>
             <aside class="card resumo-prato" aria-live="polite">
               <p class="eyebrow">Seu prato montado</p>
               <div class="prato-circulo prato-mini" style="width:150px"><span id="resumo-nome-mini">Meu prato</span></div>
@@ -241,7 +241,7 @@
           </div>
 
           <h2 class="secao-titulo">As 9 bebidas, uma a uma</h2>
-          <div class="grid-3" id="bebidas-grid"></div>
+          <div class="grid-3" id="bebidas-grid" aria-busy="true"><article class="card bebida-card skel-card" aria-hidden="true"><div class="skel skel-img" style="height:165px"></div><div class="bebida-corpo"><div class="skel skel-line w70"></div><div class="skel skel-line w90"></div><div class="skel skel-line w60"></div></div></article><article class="card bebida-card skel-card" aria-hidden="true"><div class="skel skel-img" style="height:165px"></div><div class="bebida-corpo"><div class="skel skel-line w70"></div><div class="skel skel-line w90"></div><div class="skel skel-line w60"></div></div></article><article class="card bebida-card skel-card" aria-hidden="true"><div class="skel skel-img" style="height:165px"></div><div class="bebida-corpo"><div class="skel skel-line w70"></div><div class="skel skel-line w90"></div><div class="skel skel-line w60"></div></div></article></div>
 
           <h2 class="secao-titulo">3 trocas inteligentes para essa semana</h2>
           <div class="grid-3">

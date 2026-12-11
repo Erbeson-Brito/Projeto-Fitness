@@ -471,6 +471,7 @@
     if (grid) { grid.innerHTML = ""; CONCEITOS.forEach((c, i) => grid.append(cardConceito(c, i))); }
     const dest = $("#conceitos-destaque");
     if (dest) { dest.innerHTML = ""; [0, 1, 3].forEach((i) => dest.append(cardConceito(CONCEITOS[i], i))); }
+    liberarSkel("conceitos-grid"); liberarSkel("conceitos-destaque"); liberarSkel("conceito-detalhe");
   }
 
   // ---------- pratos: explorar, filtrar, favoritar, detalhar ----------
@@ -497,6 +498,15 @@
       el("span", null, [el("b", null, [p.kcal + " kcal"])])
     ])];
   }
+  // skeleton: revela a imagem só quando ela termina de carregar (fade-in suave)
+  function fadeInImg(img) {
+    if (!img) return;
+    const done = () => img.classList.add("loaded");
+    if (img.complete && img.naturalWidth > 0) done();
+    else { img.addEventListener("load", done); img.addEventListener("error", done); }
+  }
+  function liberarSkel(id) { const n = document.getElementById(id); if (n) n.setAttribute("aria-busy", "false"); }
+
   function cardPrato(p, rec) {
     const fav = getFavs().includes(p.id);
     const topo = p.foto
@@ -507,6 +517,7 @@
       : el("div", { class: "prato-visual-topo " + (p.cor || "g-default"), "data-cos": p.cozinha }, [
           el("span", { class: "tag", style: "background:#fff" }, [p.kcal + " kcal"])
         ]);
+    fadeInImg(topo.querySelector("img"));
     const verBtn = el("button", { class: "btn btn-primary btn-sm", type: "button" }, ["Ver receita"]);
     verBtn.addEventListener("click", () => abrirPrato(p.id));
     const favBtn = el("button", { class: "fav-btn" + (fav ? " ativo" : ""), type: "button", "aria-label": fav ? "Desfavoritar" : "Favoritar" }, [fav ? "♥" : "♡"]);
@@ -566,6 +577,7 @@
         : PRATOS.filter((p) => ["harvest-bowl", "frango-brasil", "salmao-med"].includes(p.id));
       destaques.forEach((p) => dest.append(cardPrato(p, recomendadoPrato(p, chaveI))));
     }
+    liberarSkel("pratos-grid"); liberarSkel("pratos-destaque");
   }
   function abrirPrato(id) {
     if (typeof PRATOS === "undefined") return;
@@ -599,6 +611,7 @@
       el("p", { class: "nota", style: "margin-top:14px" }, ["Valores aproximados por porção, para aprendizado e comparação. Ajuste porções ao seu contexto."]),
       el("div", { class: "acoes" }, [favBtn, el("a", { class: "btn btn-navy btn-sm", href: "#montador-titulo", onclick: "document.getElementById('prato-dialog').close()" }, ["Montar versão minha →"])])
     );
+    fadeInImg(box.querySelector(".prato-dialog-foto"));
     if (typeof dialog.showModal === "function") dialog.showModal(); else dialog.setAttribute("open", "");
   }
 
@@ -646,6 +659,7 @@
         ops
       ]));
     });
+    liberarSkel("montador-grupos");
   }
   function getMeusPratos() { return store.get("healthmeta_meus_pratos", []); }
   function renderMeusPratos() {
@@ -720,7 +734,9 @@
     const partes = [];
     if (b.foto) partes.push(el("img", { class: "bebida-foto", src: b.foto, alt: "Foto de " + b.nome, loading: "lazy" }));
     partes.push(corpo);
-    return el("article", { class: "card bebida-card" }, partes);
+    const card = el("article", { class: "card bebida-card" }, partes);
+    fadeInImg(card.querySelector("img"));
+    return card;
   }
   function montarBebidas() {
     if (typeof BEBIDAS === "undefined") return;
@@ -736,6 +752,7 @@
         : BEBIDAS.filter((b) => ["agua-aromatizada", "suco-verde", "cha-hibisco"].includes(b.id));
       destaques.forEach((b) => dest.append(cardBebida(b, recomendadoBebida(b, chave))));
     }
+    liberarSkel("bebidas-grid"); liberarSkel("bebidas-destaque");
   }
 
   // ---------- referências ----------
@@ -752,6 +769,7 @@
         el("a", { href: r.link, target: "_blank", rel: "noopener", class: "link-topico" }, ["Conhecer a fonte →"])
       ]));
     });
+    liberarSkel("referencias-grid");
   }
 
   // ---------- inicialização ----------

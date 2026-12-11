@@ -1,4 +1,4 @@
-# HealthMeta
+# HealthMeta — site-fitness-v2
 
 Site educativo de saúde e alimentação (*"Sua meta, seu centro, sua força"*), em HTML/CSS/JS puro — sem build, sem dependências de servidor. Basta abrir o `index.html`.
 
@@ -55,10 +55,10 @@ Definida em variáveis CSS no `:root` de `css/style.css` (`--bg`, `--navy`, `--r
 site-fitness-v2/
 ├── index.html          # todas as views (SPA por hash)
 ├── css/
-│   └── style.css       # design system completo (v5: polimento profissional)
+│   └── style.css       # design system (v5 profissional · v6 skeleton · v7 mobile)
 ├── js/
 │   ├── data.js         # dados: FAIXAS de IMC, CONCEITOS, PRATOS, BEBIDAS, MONTE_GRUPOS, REFERENCIAS, TOPICOS, FRASES
-│   └── app.js          # roteamento por hash, IMC, sessão local, filtros, montador, adaptação por IMC, modal
+│   └── app.js          # roteamento, IMC, sessão local, filtros, montador, adaptação por IMC, modal, skeleton (`fadeInImg`/`liberarSkel`)
 ├── assets/
 │   ├── logo.png
 │   └── topicos/*.svg   # ilustrações das boas práticas (recoloridas na paleta)
@@ -77,10 +77,29 @@ site-fitness-v2/
 |---|---|
 | Textos das seções | `index.html` |
 | Pratos, bebidas, conceitos, ingredientes | `js/data.js` (`PRATOS`, `BEBIDAS`, `CONCEITOS`, `MONTE_GRUPOS`) |
-| Cores, fontes, espaçamentos | `css/style.css` (`:root` e bloco "v5 · polimento profissional" no fim) |
+| Cores, fontes, espaçamentos | `css/style.css` (`:root` e blocos "v5 profissional", "v6 skeleton", "v7 mobile" no fim) |
 | Comportamentos/filtros/regras de IMC | `js/app.js` (`scorePrato`, `scoreBebida`, `aplicarFiltros`, `montarBebidas`) |
+
+### Skeleton loading
+Grades renderizadas via JS (pratos, bebidas, conceitos, referências, destaques, detalhe do conceito e montador) começam como **skeleton cards** com shimmer na paleta (areia/navy-soft) e são substituídas pelo conteúdo real, que marca `aria-busy="false"` ao concluir. As fotos remotas entram com **fade-in** quando carregam (`fadeInImg()`). Sem atraso artificial; `prefers-reduced-motion` desliga a animação.
+
+### Mobile (v7)
+- Menu hambúrguer ≤1080 px; header compacto em telas pequenas (nome do usuário com truncamento).
+- ≤640 px: CTAs empilhados em largura total, legenda do prato ideal em lista, chips de conceitos em fileira rolável, opções do montador em largura total, paddings reduzidos.
+- ≤480 px: títulos menores, tabelas com largura mínima e **rolagem horizontal interna** (bebidas 660 px, histórico 560 px) — sem vazamento horizontal da página (validado em 390 px).
+- Não há faixa de anúncio no topo: a página começa direto no cabeçalho.
+
+## Histórico de versões
+
+- **v2** — base: paleta 60/30/10 (`#F7F6F2`/`#2B2D7C`/`#FC1512`), página Aprender (conceitos), Meu Prato (filtros + montador), marketing na home. IMC/treinos/login mantidos do site original.
+- **v3** — seção Bebidas (9, com comparativo de açúcar/cafeína), fotos reais em pratos e bebidas, seção de referências (Guia Alimentar/MS, Rita Lobo/Panelinha, Harvard, Sweetgreen, DIG, Boali, CFN) e selos ★ de inspiração.
+- **v4** — personalização por IMC: pratos/bebidas reordenados e sinalizados conforme a faixa após o cálculo.
+- **v5** — polimento profissional de design (header, hero, títulos, tabelas, diálogos) **mantendo a paleta**; fotos migradas para **URLs remotas do Pexels** (sem arquivos baixados no projeto).
+- **v5.1** — removida a faixa de anúncio azul do topo (HTML + CSS dela).
+- **v6** — skeleton loading nas grades/itens renderizados + fade-in das fotos.
+- **v7** — revisão mobile: centralização, CTAs, montador, tabelas roláveis e respiro em ≤640/≤480 px.
 
 ## Observações
 
-- Compatível com desktop e mobile (menu hambúrguer ≤1080 px).
+- Compatível com desktop, tablet e mobile (menu hambúrguer ≤1080 px; validado em 390 px sem overflow horizontal).
 - Faz parte do pacote `site-fitness-v2.zip`, ao lado do zip original `site-fitness.zip`.
