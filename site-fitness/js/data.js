@@ -75,3 +75,180 @@ const FRASES = [
   "A constância vence a intensidade.",
   "Você não precisa ser perfeito, só precisa começar."
 ];
+
+/* ===== Conceitos de alimentação (educativo, sem prescrição) ===== */
+const CONCEITOS = [
+  {
+    id: "proteina", nome: "Proteína", tag: "Constrói e repara",
+    resumo: "O tijolo do corpo: constrói músculos, pele, cabelos, enzimas e anticorpos.",
+    oQueE: "A proteína é um macronutriente formado por aminoácidos — pequenas peças que o corpo usa para construir e reparar tecidos. Diferente do carboidrato, ela não serve principalmente como 'combustível rápido': serve para manter e renovar as estruturas do corpo.",
+    servePara: ["Construir e manter músculos e ossos", "Reparar pele, unhas e cabelos", "Formar anticorpos (sistema imunológico) e enzimas", "Ajudar na saciedade depois das refeições"],
+    ondeEncontrar: ["Carnes magras, frango e peixes", "Ovos, leite, queijos e iogurtes", "Feijão, lentilha, grão-de-bico e soja (tofu)", "Castanhas e sementes (em menor quantidade)"],
+    dica: "Distribua uma fonte de proteína em pelo menos 2 das principais refeições do dia, em vez de concentrar tudo no almoço.",
+    exemplo: "Arroz com feijão já é um clássico: juntos, eles fornecem aminoácidos que se complementam.",
+    macro: "≈ 4 kcal por grama"
+  },
+  {
+    id: "carboidrato", nome: "Carboidrato", tag: "Energia principal",
+    resumo: "A fonte de energia preferida do corpo — é o que vira glicose para cérebro e músculos.",
+    oQueE: "Carboidrato é o macronutriente que o corpo transforma em glicose, a forma mais rápida de energia. Ele não é 'vilão': sem ele, o corpo usa proteína como energia (e ela foi feita para construir, não para queimar).",
+    servePara: ["Fornecer energia imediata para cérebro e músculos", "Poupar a proteína para sua função de construção", "Alimentar as bactérias boas do intestino (via fibras)"],
+    ondeEncontrar: ["Arroz, batata, mandioca e milho", "Pães, massas e aveia (prefira integrais)", "Frutas: banana, maçã, laranja, manga", "Feijões e lentilha"],
+    dica: "Prefira carboidratos integrais e naturais no dia a dia: eles têm mais fibra, saciam por mais tempo e evitam picos rápidos de fome.",
+    exemplo: "Batata-doce no lugar do pão branco no café da manhã muda completamente a sua energia até o almoço.",
+    macro: "≈ 4 kcal por grama"
+  },
+  {
+    id: "gordura", nome: "Gorduras (lipídios)", tag: "Energia concentrada",
+    resumo: "Reserva de energia e proteção: hormônios, cérebro e absorção de vitaminas dependem dela.",
+    oQueE: "Gordura é o macronutriente mais calórico por grama — por isso pequenas porções já satisfazem. Mas ela é essencial: forma membranas das células, produz hormônios e ajuda a absorver as vitaminas A, D, E e K.",
+    servePara: ["Guardar energia para momentos de esforço", "Produzir hormônios e proteger órgãos", "Absorver vitaminas lipossolúveis (A, D, E, K)", "Dar saciedade e sabor às refeições"],
+    ondeEncontrar: ["Azeite de oliva e óleos vegetais", "Abacate, castanhas e sementes", "Peixes como salmão, sardinha e atum", "Manteiga, queijos e carnes (com moderação)"],
+    dica: "Troque fritura por preparos grelhados/assados e use azeite com parcimônia: 1 fio já muda o sabor sem pesar o prato.",
+    exemplo: "Uma colher de azeite na salada ajuda o corpo a aproveitar melhor o beta-caroteno da cenoura.",
+    macro: "≈ 9 kcal por grama"
+  },
+  {
+    id: "fibra", nome: "Fibras", tag: "Saciedade e intestino",
+    resumo: "Parte dos alimentos que não digerimos — e que mantém intestino e saciedade em dia.",
+    oQueE: "As fibras são um tipo de carboidrato que o intestino não digere. Em vez de virar energia, elas alimentam as bactérias boas, formam bolo fecal e retardam a absorção do açúcar — por isso refeições ricas em fibra seguram a fome por mais tempo.",
+    servePara: ["Regular o funcionamento do intestino", "Aumentar a saciedade (comer menos sem perceber)", "Reduzir picos de glicose após comer", "Ajudar no controle do colesterol"],
+    ondeEncontrar: ["Feijão, lentilha e grão-de-bico", "Aveia, linhaça e chia", "Frutas com casca e bagaço", "Verduras, legumes e milho"],
+    dica: "Aumente a fibra aos poucos e beba mais água junto: fibra sem água pode causar desconforto intestinal.",
+    exemplo: "Trocar arroz branco por integral e adicionar feijão pode dobrar a fibra do almoço sem mudar o gosto.",
+    macro: "Não fornece energia direta"
+  },
+  {
+    id: "micronutrientes", nome: "Vitaminas e minerais", tag: "Micronutrientes",
+    resumo: "Pequenas quantidades, grandes funções: imunidade, ossos, sangue e energia celular.",
+    oQueE: "Vitaminas e minerais são micronutrientes: precisamos de gramas ou miligramas por dia, mas sem eles o corpo para. Cada um tem um papel — ferro no sangue, cálcio nos ossos, vitamina C na imunidade, potássio na pressão arterial.",
+    servePara: ["Manter o sistema imunológico ativo", "Formar sangue, ossos e dentes fortes", "Produzir energia dentro das células", "Proteger as células do envelhecimento precoce"],
+    ondeEncontrar: ["Frutas e verduras coloridas (cada cor, nutrientes diferentes)", "Ovos, laticínios e carnes magras", "Castanhas, sementes e folhas verde-escuras", "Peixes de água salgada (ômega-3 e iodo)"],
+    dica: "Regra prática: quanto mais cores diferentes no prato, maior a variedade de micronutrientes. Comece pelo arco-íris.",
+    exemplo: "Folhas verde-escuras + laranja/limão no tempero: a vitamina C ajuda a absorver o ferro das folhas.",
+    macro: "Sem calorias — valor está na função"
+  },
+  {
+    id: "agua", nome: "Água", tag: "Hidratação",
+    resumo: "O nutriente mais esquecido: transporta tudo, regula a temperatura e evita a falsa fome.",
+    oQueE: "A água é o maior componente do corpo (cerca de 60%). Ela transporta nutrientes e oxigênio, regula a temperatura, lubrifica articulações e elimina toxinas pelo rim. Não tem calorias — e mesmo assim afeta energia, foco e até o apetite.",
+    servePara: ["Transportar nutrientes para as células", "Regular a temperatura do corpo", "Manter o intestino funcionando", "Evitar confusão entre sede e fome"],
+    ondeEncontrar: ["Água pura (a melhor opção)", "Frutas e verduras (melancia, laranja, pepino)", "Leite, sopas e sucos naturais sem açúcar", "Chás sem açúcar"],
+    dica: "Deixe uma garrafa visível e beba ao longo do dia, não tudo de uma vez. Urina amarelo-claro é o sinal de boa hidratação.",
+    exemplo: "Sentiu vontade de beliscar às 16h? Beba um copo de água e espere 10 minutos antes de decidir comer.",
+    macro: "0 kcal — hidratação não é caloria"
+  }
+];
+
+/* ===== Pratos prontos (valores aproximados por porção) ===== */
+/* sabor: perfil de gosto culinário | restricoes: chaves dos filtros */
+const PRATOS = [
+  { id:"frango-brasil", foto:"https://images.pexels.com/photos/37354295/pexels-photo-37354295.jpeg?auto=compress&cs=tinysrgb&w=900", ref:"Guia Alimentar/MS + fórmula PF da Panelinha", nome:"Frango grelhado, arroz integral, feijão carioca e legumes", cozinha:"Brasileira", sabor:"Caseiro e temperado", tempo:35, dificuldade:"Fácil", kcal:620, proteina:42, carboidrato:68, gordura:16, tags:["Rico em proteína","Completo"], restricoes:["sem-lactose"], conceitos:["proteina","carboidrato","fibra"], cor:"g-brasil",
+    ingredientes:["150 g de peito de frango grelhado","1 xícara de arroz integral cozido","3/4 xícara de feijão carioca","1 xícara de legumes salteados (cenoura, vagem, abobrinha)","Fio de azeite, alho, limão e ervas"],
+    preparo:["Tempere o frango com alho, sal, limão e ervas por 10 min; grelhe até dourar.","Cozinhe o arroz integral e o feijão como de costume.","Salteie os legumes rapidamente no azeite, mantendo-os crocantes.","Monte o prato: metade vegetais, um quarto proteína, um quarto arroz/feijão."] },
+  { id:"salmao-med", foto:"https://images.pexels.com/photos/3490368/pexels-photo-3490368.jpeg?auto=compress&cs=tinysrgb&w=900", ref:"Bowls de salmão estilo Sweetgreen", nome:"Salmão assado com quinoa, aspargos e limão", cozinha:"Mediterrânea", sabor:"Leve e fresco", tempo:30, dificuldade:"Médio", kcal:540, proteina:38, carboidrato:42, gordura:22, tags:["Ômega-3","Leve"], restricoes:["sem-gluten","sem-lactose"], conceitos:["proteina","gordura","micronutrientes"], cor:"g-med",
+    ingredientes:["1 posta de salmão (150 g)","3/4 xícara de quinoa cozida","Aspargos ou brócolis no vapor","Raspas e suco de limão, azeite e endro"],
+    preparo:["Asse o salmão por 15 min a 200 °C com limão e azeite.","Cozinhe a quinoa até abrir os grãos.","Sirva o salmão sobre a quinoa, com os vegetais ao lado."] },
+  { id:"bowl-tofu", foto:"https://images.pexels.com/photos/4828098/pexels-photo-4828098.jpeg?auto=compress&cs=tinysrgb&w=900", ref:"Poké/bowls estilo Boali e Sweetgreen", nome:"Bowl asiático de tofu, arroz e legumes no vapor", cozinha:"Asiática", sabor:"Umami e leve", tempo:25, dificuldade:"Fácil", kcal:480, proteina:24, carboidrato:62, gordura:14, tags:["Vegetariano","Vegano"], restricoes:["vegetariano","vegano","sem-lactose"], conceitos:["proteina","fibra","micronutrientes"], cor:"g-asia",
+    ingredientes:["150 g de tofu em cubos grelhado","1 xícara de arroz cozido","Brócolis, cenoura e edamame no vapor","Shoyu com moderação, gengibre e gergelim"],
+    preparo:["Grelhe o tofu em frigideira antiaderente até dourar.","Cozinhe os legumes no vapor, ainda crocantes.","Monte o bowl e finalize com molho de shoyu, gengibre e gergelim."] },
+  { id:"tacos-mex", foto:"https://images.pexels.com/photos/38932103/pexels-photo-38932103.jpeg?auto=compress&cs=tinysrgb&w=900", nome:"Tacos de frango com guacamole e vinagrete", cozinha:"Mexicana", sabor:"Picante e festivo", tempo:30, dificuldade:"Fácil", kcal:590, proteina:36, carboidrato:58, gordura:22, tags:["Picante","Para compartilhar"], restricoes:["sem-lactose"], conceitos:["proteina","gordura","fibra"], cor:"g-mex",
+    ingredientes:["2 tortilhas de milho","Frango desfiado temperado (cominho, páprica, limão)","Guacamole: abacate, tomate, cebola e coentro","Vinagrete de tomate e cebola roxa"],
+    preparo:["Tempere e grelhe o frango; desfie.","Amasse o abacate com limão, sal e coentro.","Aqueça as tortilhas, monte com frango, guacamole e vinagrete."] },
+  { id:"massa-italia", foto:"https://images.pexels.com/photos/10456297/pexels-photo-10456297.jpeg?auto=compress&cs=tinysrgb&w=900", nome:"Massa integral com molho de tomate, manjericão e ricota", cozinha:"Italiana", sabor:"Aconchegante", tempo:25, dificuldade:"Fácil", kcal:560, proteina:26, carboidrato:78, gordura:15, tags:["Vegetariano"], restricoes:["vegetariano"], conceitos:["carboidrato","proteina","micronutrientes"], cor:"g-italia",
+    ingredientes:["120 g de massa integral seca","Molho de tomate natural com alho e manjericão","60 g de ricota esfarelada","Fio de azeite e folhas de manjericão fresco"],
+    preparo:["Cozinhe a massa al dente; reserve 1/2 xícara da água do cozimento.","Refogue o tomate com alho no azeite por 10 min.","Junte massa e molho, finalizando com ricota e manjericão."] },
+  { id:"escondidinho", foto:"https://images.pexels.com/photos/5718120/pexels-photo-5718120.jpeg?auto=compress&cs=tinysrgb&w=900", nome:"Escondidinho de abóbora com carne moída magra", cozinha:"Brasileira", sabor:"Caseiro e temperado", tempo:50, dificuldade:"Médio", kcal:640, proteina:40, carboidrato:52, gordura:24, tags:["Rico em proteína","Conforto"], restricoes:["sem-gluten","sem-lactose"], conceitos:["proteina","carboidrato","micronutrientes"], cor:"g-brasil",
+    ingredientes:["500 g de abóbora cozida amassada (purê)","300 g de carne moída magra refogada","Cebola, alho, cheiro-verde e páprica","Fio de azeite para o purê"],
+    preparo:["Refogue a carne com cebola, alho e páprica.","Amasse a abóbora quente com azeite e sal.","Monte em camadas: carne no fundo, purê por cima; leve ao forno por 15 min."] },
+  { id:"caprese-frango", foto:"https://images.pexels.com/photos/5639959/pexels-photo-5639959.jpeg?auto=compress&cs=tinysrgb&w=900", nome:"Salada caprese com frango grelhado e pesto", cozinha:"Mediterrânea", sabor:"Leve e fresco", tempo:20, dificuldade:"Fácil", kcal:450, proteina:34, carboidrato:18, gordura:27, tags:["Leve","Baixo carboidrato"], restricoes:["sem-gluten"], conceitos:["proteina","gordura","micronutrientes"], cor:"g-med",
+    ingredientes:["120 g de peito de frango grelhado em tiras","Tomate em rodelas e muçarela de búfala","Folhas de manjericão e rúcula","Pesto de manjericão (azeite, castanhas, parmesão)"],
+    preparo:["Grelhe e fatie o frango.","Monte camadas de tomate, muçarela e manjericão sobre a rúcula.","Regue com o pesto e sirva."] },
+  { id:"omelete", foto:"https://images.pexels.com/photos/25402355/pexels-photo-25402355.jpeg?auto=compress&cs=tinysrgb&w=900", ref:"Exemplo de almoço do Guia Alimentar (arroz, feijão e omelete)", nome:"Omelete de espinafre e queijo com pão integral", cozinha:"Brasileira", sabor:"Rápido e leve", tempo:15, dificuldade:"Fácil", kcal:420, proteina:28, carboidrato:34, gordura:18, tags:["Vegetariano","Rápido"], restricoes:["vegetariano"], conceitos:["proteina","micronutrientes","fibra"], cor:"g-brasil",
+    ingredientes:["2 ovos","1 punhado de espinafre","30 g de queijo minas ou muçarela","1 fatia de pão integral tostado"],
+    preparo:["Refogue o espinafre rapidamente; reserve.","Bata os ovos com sal e despeje na frigideira.","Junte espinafre e queijo, dobre e sirva com o pão."] },
+  { id:"curry-grao", foto:"https://images.pexels.com/photos/9345658/pexels-photo-9345658.jpeg?auto=compress&cs=tinysrgb&w=900", nome:"Curry de grão-de-bico com arroz basmati", cozinha:"Indiana", sabor:"Especiado e cremoso", tempo:35, dificuldade:"Médio", kcal:530, proteina:18, carboidrato:74, gordura:16, tags:["Vegano","Especiado"], restricoes:["vegetariano","vegano","sem-gluten","sem-lactose"], conceitos:["fibra","proteina","carboidrato"], cor:"g-asia",
+    ingredientes:["1 xícara de grão-de-bico cozido","Leite de coco light (1/2 xícara)","Tomate, cebola, curry, cúrcuma e gengibre","Arroz basmati cozido e coentro"],
+    preparo:["Refogue cebola e especiarias; junte tomate e leite de coco.","Adicione o grão-de-bico e cozinhe 12 min até engrossar.","Sirva sobre o arroz, com coentro fresco."] },
+  { id:"peixe-assado", foto:"https://images.pexels.com/photos/17628612/pexels-photo-17628612.jpeg?auto=compress&cs=tinysrgb&w=900", nome:"Peixe assado com batata-doce e brócolis", cozinha:"Brasileira", sabor:"Leve e fresco", tempo:35, dificuldade:"Fácil", kcal:500, proteina:36, carboidrato:48, gordura:14, tags:["Rico em proteína","Leve"], restricoes:["sem-gluten","sem-lactose"], conceitos:["proteina","carboidrato","micronutrientes"], cor:"g-brasil",
+    ingredientes:["150 g de filé de peixe branco (tilápia ou robalo)","1 batata-doce média em rodelas","Brócolis no vapor","Limão, alho, azeite e ervas"],
+    preparo:["Asse a batata-doce temperada por 20 min a 200 °C.","Junte o peixe temperado e asse mais 12 min.","Sirva com brócolis no vapor e fio de azeite."] },
+  { id:"shawarma", foto:"https://images.pexels.com/photos/29306505/pexels-photo-29306505.jpeg?auto=compress&cs=tinysrgb&w=900", nome:"Shawarma de frango no pão sírio integral", cozinha:"Árabe", sabor:"Temperado e suculento", tempo:30, dificuldade:"Médio", kcal:580, proteina:40, carboidrato:55, gordura:20, tags:["Especiado","Rico em proteína"], restricoes:["sem-lactose"], conceitos:["proteina","carboidrato","fibra"], cor:"g-med",
+    ingredientes:["150 g de tiras de frango marinadas (alho, cúrcuma, cominho, limão)","1 pão sírio integral","Tomate, cebola roxa e salsinha","Molho de tahine com limão"],
+    preparo:["Marine o frango por 15 min e grelhe em tiras.","Aqueça o pão, monte com frango, vegetais e tahine.","Enrole bem e doure rapidamente na frigideira."] },
+  { id:"panqueca-doce", foto:"https://images.pexels.com/photos/38370352/pexels-photo-38370352.jpeg?auto=compress&cs=tinysrgb&w=900", nome:"Panqueca de aveia com banana e pasta de amendoim", cozinha:"Brasileira", sabor:"Doce equilibrado", tempo:15, dificuldade:"Fácil", kcal:460, proteina:16, carboidrato:60, gordura:17, tags:["Vegetariano","Doce"], restricoes:["vegetariano"], conceitos:["carboidrato","fibra","gordura"], cor:"g-doce",
+    ingredientes:["1/2 xícara de aveia","1 ovo e 1/2 banana amassada","1 colher (sopa) de pasta de amendoim","Canela a gosto"],
+    preparo:["Misture aveia, ovo, banana e canela.","Faça panquecas pequenas em frigideira antiaderente.","Sirva com a pasta de amendoim por cima."] }
+];
+
+/* ===== Montador de prato (valores aproximados por porção escolhida) ===== */
+const MONTE_GRUPOS = [
+  { id:"base", titulo:"Base energética", ajuda:"Seu carboidrato principal", opcoes:[
+    {nome:"Arroz integral", kcal:180, p:4, c:38, g:2},
+    {nome:"Batata-doce assada", kcal:150, p:2, c:34, g:1},
+    {nome:"Quinoa cozida", kcal:170, p:6, c:29, g:3},
+    {nome:"Massa integral", kcal:210, p:7, c:40, g:2},
+    {nome:"Pão integral (2 fatias)", kcal:160, p:6, c:28, g:2}
+  ]},
+  { id:"proteina", titulo:"Proteína", ajuda:"Constrói e sacia", opcoes:[
+    {nome:"Frango grelhado", kcal:165, p:31, c:0, g:4},
+    {nome:"Peixe branco assado", kcal:135, p:26, c:0, g:3},
+    {nome:"Carne moída magra", kcal:190, p:24, c:0, g:10},
+    {nome:"Ovos (2 un.)", kcal:140, p:12, c:1, g:10},
+    {nome:"Tofu grelhado", kcal:120, p:13, c:3, g:7},
+    {nome:"Feijão ou lentilha", kcal:170, p:11, c:29, g:1},
+    {nome:"Grão-de-bico", kcal:180, p:9, c:30, g:3}
+  ]},
+  { id:"vegetais", titulo:"Vegetais", ajuda:"Metade do prato ideal", opcoes:[
+    {nome:"Brócolis no vapor", kcal:55, p:4, c:10, g:1},
+    {nome:"Salada verde variada", kcal:35, p:2, c:6, g:1},
+    {nome:"Legumes grelhados", kcal:70, p:2, c:12, g:2},
+    {nome:"Abóbora assada", kcal:65, p:2, c:15, g:1}
+  ]},
+  { id:"gordura", titulo:"Gordura boa", ajuda:"Sabor e saciedade", opcoes:[
+    {nome:"Azeite (1 col. sopa)", kcal:90, p:0, c:0, g:10},
+    {nome:"Abacate (1/2 un.)", kcal:120, p:1, c:6, g:11},
+    {nome:"Castanhas (1 punhado)", kcal:110, p:3, c:4, g:10},
+    {nome:"Sem gordura extra", kcal:0, p:0, c:0, g:0}
+  ]},
+  { id:"sabor", titulo:"Toque de sabor", ajuda:"Seu tempero, seu gosto", opcoes:[
+    {nome:"Molho de iogurte e ervas", kcal:45, p:3, c:4, g:2},
+    {nome:"Pesto de manjericão", kcal:80, p:2, c:2, g:8},
+    {nome:"Vinagrete de limão", kcal:25, p:0, c:5, g:1},
+    {nome:"Molho de tahine e limão", kcal:85, p:3, c:4, g:7}
+  ]}
+];
+
+/* ===== Pratos inspirados em restaurantes famosos (versão caseira) ===== */
+PRATOS.push(
+  { id:"harvest-bowl", foto:"https://images.pexels.com/photos/34227769/pexels-photo-34227769.jpeg?auto=compress&cs=tinysrgb&w=900", ref:"Inspirado no Harvest Bowl da Sweetgreen (EUA)", nome:"Harvest bowl caseiro — frango assado, batata-doce, couve e arroz integral", cozinha:"Estilo Sweetgreen", sabor:"Aconchegante e fresco", tempo:35, dificuldade:"Médio", kcal:610, proteina:38, carboidrato:62, gordura:18, tags:["Inspirado Sweetgreen","Completo"], restricoes:["sem-gluten","sem-lactose"], conceitos:["proteina","carboidrato","fibra"], cor:"g-med",
+    ingredientes:["150 g de frango assado em cubos","1 batata-doce média assada","3/4 xícara de arroz integral (ou selvagem)","Folhas de couve fatiadas","Maçã em cubos, amêndoas tostadas","Vinagrete balsâmico leve"],
+    preparo:["Asse frango e batata-doce temperados por 25 min a 200 °C.","Cozinhe o arroz integral.","Monte o bowl: couve na base, arroz, frango, batata-doce, maçã e amêndoas; regue com o vinagrete."] },
+  { id:"classic-dig", foto:"https://images.pexels.com/photos/4929676/pexels-photo-4929676.jpeg?auto=compress&cs=tinysrgb&w=900", ref:"Inspirado no Classic Dig da Dig Inn (EUA)", nome:"Bowl clássico caseiro — frango grelhado, batata-doce, brócolis e arroz integral", cozinha:"Estilo DIG", sabor:"Caseiro e temperado", tempo:30, dificuldade:"Fácil", kcal:590, proteina:40, carboidrato:60, gordura:16, tags:["Inspirado DIG","Rico em proteína"], restricoes:["sem-gluten","sem-lactose"], conceitos:["proteina","carboidrato","fibra"], cor:"g-brasil",
+    ingredientes:["150 g de frango grelhado","Batata-doce assada em cubos","Brócolis charrado com limão","Arroz integral cozido","Molho de alho e ervas (iogurte natural)"],
+    preparo:["Grelhe o frango e asse a batata-doce.","Sele o brócolis na frigideira quente com limão.","Monte com arroz integral e finalize com o molho de ervas."] }
+);
+
+/* ===== Bebidas (fotos reais Pexels; valores aproximados) ===== */
+const BEBIDAS = [
+  { id:"agua-aromatizada", foto:"https://images.pexels.com/photos/8038385/pexels-photo-8038385.jpeg?auto=compress&cs=tinysrgb&w=900", nome:"Água aromatizada de limão, pepino e hortelã", tipo:"Hidratação diária", kcal:"0 kcal", porcao:"1 copo (250 ml)", acucar:"0 g", cafeina:"Não", resumo:"A água pura, com sabor: a melhor troca para quem enjoa de água sem graça — e para quem ia pegar um refrigerante.", beneficios:["Hidrata sem calorias nem açúcar","Ajuda a criar o hábito de beber água ao longo do dia"], atencao:"Nada substitui: sucos e águas saborizadas não substituem a água pura (CFN). Azia? Evite limão em excesso.", dica:"Prepare 1 jarra de manhã e deixe na geladeira. Varie: laranja+hortelã, morango+manjericão, gengibre+limão." },
+  { id:"agua-coco", foto:"https://images.pexels.com/photos/11398730/pexels-photo-11398730.jpeg?auto=compress&cs=tinysrgb&w=900", nome:"Água de coco natural", tipo:"Pós-treino", kcal:"≈45 kcal", porcao:"200 ml", acucar:"≈9 g (natural da fruta)", cafeina:"Não", resumo:"Refrescante e fonte de potássio: ajuda a repor líquidos e minerais depois do treino ou num dia quente.", beneficios:["Potássio e eletrólitos naturais","Sem açúcar adicionado quando é 100% coco"], atencao:"Tem calorias e açúcar natural: 1 copo basta. Quem tem restrição de potássio/diabetes deve conversar com profissional.", dica:"Bem gelada, direto do coco ou em caixinha 100% natural (olhe o rótulo: nada de açúcar adicionado)." },
+  { id:"suco-verde", foto:"https://images.pexels.com/photos/17612823/pexels-photo-17612823.jpeg?auto=compress&cs=tinysrgb&w=900", nome:"Suco verde de couve, maçã, limão e gengibre", tipo:"Vitaminas", kcal:"≈80 kcal", porcao:"250 ml sem açúcar", acucar:"≈14 g (da fruta)", cafeina:"Não", resumo:"Verduras + fruta + limão: uma forma gostosa de começar o dia com vitaminas. Sem açúcar adicionado, sempre.", beneficios:["Vitamina C e folato das folhas verdes","O limão ajuda a absorver o ferro da couve"], atencao:"Coar demais remove a fibra: prefira bater e não coar. Não é 'detox' milagroso — é comida de verdade.", dica:"Couve + maçã + limão + gengibre + água gelada. Beba na hora, antes de oxidar." },
+  { id:"suco-laranja", foto:"https://images.pexels.com/photos/30900665/pexels-photo-30900665.jpeg?auto=compress&cs=tinysrgb&w=900", nome:"Suco de laranja natural, sem açúcar", tipo:"Vitamina C", kcal:"≈90 kcal", porcao:"250 ml", acucar:"≈20 g (da fruta)", cafeina:"Não", resumo:"Clássico brasileiro: vitamina C e sabor — mas concentrado: um copo leva 3–4 laranjas.", beneficios:["Vitamina C em cada copo","Energia rápida com hidratação"], atencao:"Comer a fruta sacia mais (tem fibra e bagaço). Prefira 1 copo pequeno e sem açúcar, junto da refeição.", dica:"Laranja espremida na hora, sem coar tudo. Para matar a sede do dia a dia, água continua sendo a campeã." },
+  { id:"cha-hibisco", foto:"https://images.pexels.com/photos/34567207/pexels-photo-34567207.jpeg?auto=compress&cs=tinysrgb&w=900", nome:"Chá gelado de hibisco com lima e hortelã (água de jamaica)", tipo:"Refrescante 0 kcal", kcal:"≈0–5 kcal", porcao:"250 ml sem açúcar", acucar:"0 g", cafeina:"Não", resumo:"Gelado, azedinho e sem calorias: refresca como refrigerante, sem açúcar. Queridinho do verão.", beneficios:["Antioxidantes naturais","Zero açúcar e zero cafeína quando puro"], atencao:"Uso contínuo em grandes quantidades pode interagir com pressão/medicamentos: gestantes e quem usa remédios devem perguntar ao médico.", dica:"Infunda 1 colher de flores secas em 500 ml de água quente por 5 min, coe, gele e finalize com hortelã." },
+  { id:"smoothie-banana", foto:"https://images.pexels.com/photos/4051779/pexels-photo-4051779.jpeg?auto=compress&cs=tinysrgb&w=900", nome:"Smoothie de banana, aveia e iogurte", tipo:"Pós-treino / café da manhã", kcal:"≈210 kcal", porcao:"300 ml", acucar:"≈18 g (fruta + leite)", cafeina:"Não", resumo:"É uma refeição no copo: carboidrato + proteína + fibra. Segura a fome e repõe energia depois do treino.", beneficios:["Proteína do iogurte/leite","Aveia dá fibra e saciedade"], atencao:"Calórico se exagerar nos extras (mel, pasta, leite condensado). A versão da receita já é equilibrada.", dica:"Banana congelada + aveia + iogurte natural + canela. Bata até cremoso." },
+  { id:"cafe", foto:"https://images.pexels.com/photos/6747870/pexels-photo-6747870.jpeg?auto=compress&cs=tinysrgb&w=900", nome:"Café (sem açúcar) e cappuccino", tipo:"Energia / cafeína", kcal:"0–5 kcal puro · ≈120 o cappuccino", porcao:"100–200 ml", acucar:"0 g puro", cafeina:"Sim (≈60–100 mg/xícara)", resumo:"O café puro tem praticamente zero caloria e ajuda no foco. O problema mora no açúcar e nos extras.", beneficios:["Foco e disposição (cafeína)","Quase zero caloria sem açúcar"], atencao:"Evite depois das 16h se você dorme mal — cafeína atrapalha o sono. Açúcar repetido vira caloria escondida.", dica:"Coado, sem açúcar. No cappuccino, peça 'sem açúcar' e aproveite o leite como sua proteína do lanche." },
+  { id:"cha-verde", foto:"https://images.pexels.com/photos/31088578/pexels-photo-31088578.jpeg?auto=compress&cs=tinysrgb&w=900", nome:"Chá verde", tipo:"Antioxidantes / cafeína suave", kcal:"≈0 kcal", porcao:"250 ml sem açúcar", acucar:"0 g", cafeina:"Suave (≈30 mg)", resumo:"Leve, elegante e com antioxidantes (catequinas). Uma troca inteligente para quem quer menos cafeína que o café.", beneficios:["Antioxidantes naturais","Cafeína suave, sem calorias"], atencao:"Não exagere em jejum (pode irritar o estômago). Chá em cápsulas/termos concentrados: moderação.", dica:"Água a 80 °C (não fervendo), 2–3 min de infusão. Gelado com limão também funciona." },
+  { id:"refrigerante", foto:"https://images.pexels.com/photos/33469209/pexels-photo-33469209.jpeg?auto=compress&cs=tinysrgb&w=900", nome:"Refrigerante de cola — para entender o custo", tipo:"Comparação (consumo ocasional)", kcal:"≈140 kcal", porcao:"lata 350 ml", acucar:"≈37 g (≈9 col. chá)", cafeina:"Sim", resumo:"Este aqui entra para comparar: uma lata tem o açúcar de umas 9 colheres de chá e nenhum nutriente. Ocasião ≠ hábito.", beneficios:["— (valor está em aprender a comparar rótulos)"], atencao:"Consumo frequente se associa a ganho de peso e cáries. Troque no dia a dia por água aromatizada ou chá gelado.", dica:"Quer o gás? Água com gás + limão + hortelã entrega a refrescância sem o açúcar." }
+];
+
+/* ===== Referências (inspiração e fontes) ===== */
+const REFERENCIAS = [
+  { nome:"Guia Alimentar para a População Brasileira", org:"Ministério da Saúde (2014)", texto:"O documento oficial brasileiro: comida de verdade, caseira e variada. Os exemplos de almoço do Guia — arroz, feijão, omelete, frango assado, hortaliças — inspiram nosso frango-brasil e a omelete.", link:"https://www.gov.br/agricultura/pt-br/assuntos/inspecao/produtos-vegetal/legislacao-programas-nacionais-e-seguranca-dos-alimentos-1/legislacao/legislacao-vinhos-e-bebidas/guia-alimentar-para-a-populacao-brasileira_2014.pdf", rotulo:"Fonte oficial" },
+  { nome:"Fórmula do PF — arroz, feijão e Panelinha", org:"Rita Lobo · Panelinha", texto:"A cozinheira Rita Lobo defende o PF como fórmula: arroz e feijão formam metade do cardápio; complete com 2 hortaliças e 1 proteína — e congele feijão porcionado para a semana.", link:"https://panelinha.com.br/blog/ritalobo/post/arroz-feijao-metade-cardapio", rotulo:"Brasil" },
+  { nome:"Prato Saudável — Harvard", org:"Harvard T.H. Chan · Nutrition Source", texto:"Metade do prato com vegetais e frutas, um quarto com grãos integrais e um quarto com proteínas saudáveis (peixe, frango, feijão, nozes), com óleos vegetais saudáveis.", link:"https://nutritionsource.hsph.harvard.edu/healthy-eating-plate/translations/portuguese/", rotulo:"Referência mundial" },
+  { nome:"Bowls montáveis — Sweetgreen", org:"Sweetgreen · Estados Unidos", texto:"Rede famosa de saladas e bowls. O Harvest Bowl (frango assado, batata-doce, arroz selvagem, couve, maçã e amêndoas) inspirou nosso harvest-bowl caseiro e o montador de pratos.", link:"https://www.sweetgreen.com/", rotulo:"Restaurante famoso" },
+  { nome:"Clássicos de bowl — DIG", org:"Dig Inn · Estados Unidos", texto:"O Classic Dig (frango grelhado, batata-doce assada, brócolis charrado e arroz integral) inspirou nosso bowl clássico caseiro, com molho de ervas no lugar do aioli.", link:"https://www.diginn.com/menu/", rotulo:"Restaurante famoso" },
+  { nome:"Bowls, pokes e sucos — Boali", org:"Boali · Brasil", texto:"Maior rede de alimentação saudável do Brasil: bowls, pokes, wraps, sanduíches naturais e sucos. Inspira nossos bowls de tofu/salmão e a seção de bebidas.", link:"https://www.boali.com.br/", rotulo:"Brasil" },
+  { nome:"Água vem primeiro — CFN", org:"Conselho Federal de Nutricionistas", texto:"Sucos, água de coco ou bebidas gaseificadas não substituem a água pura na hidratação. É a base da nossa seção de bebidas.", link:"https://cfn.org.br/sucos-agua-de-coco-ou-bebidas-gaseificadas-nao-substituem-a-agua-pura/", rotulo:"Fonte oficial" }
+];

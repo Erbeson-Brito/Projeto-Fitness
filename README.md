@@ -1,89 +1,86 @@
-# HealthMeta: Sua meta, seu centro, sua força
+# HealthMeta — site-fitness-v2
 
-Site de saúde e fitness que calcula o IMC do usuário e mostra orientações gerais de alimentação, atividade física, hidratação e treinos para casa ou academia, de acordo com a faixa do resultado.
+Site educativo de saúde e alimentação (*"Sua meta, seu centro, sua força"*), em HTML/CSS/JS puro — sem build, sem dependências de servidor. Basta abrir o `index.html`.
 
-> Projeto de estudo em HTML, CSS e JavaScript puros, sem banco de dados e sem backend. As orientações são gerais e não substituem acompanhamento de médico, nutricionista ou educador físico.
+> **Conteúdo informativo.** Não substitui a orientação de médicos, nutricionistas ou profissionais de educação física. Valores nutricionais são aproximados.
+
+## Como usar
+
+```bash
+# opção 1: abrir direto no navegador
+start index.html        # Windows
+
+# opção 2: servidor local simples (recomendado p/ testar rotas e cache)
+python -m http.server 8080
+# acesse http://localhost:8080
+```
+
+> **Internet necessária** apenas para: fontes (Google Fonts) e fotos de pratos/bebidas (CDN do Pexels). O restante funciona offline.
 
 ## Funcionalidades
 
-- **Calculadora de IMC** com peso, altura e idade, com validação dos campos.
-- **Orientações por faixa**: o que fazer, alimentação, treinos e se é preciso ganhar ou perder peso.
-- **Boas práticas** com seis temas (alimentação, atividade física, treinos em casa, treinos na academia, hidratação e descanso). Cada tema tem uma página própria, com ilustração e texto explicativo, além de frases motivacionais.
-- **Treinos** em casa ou na academia. Visitantes veem exercícios gerais. Usuários logados veem exercícios da faixa do último IMC salvo.
-- **Cadastro e login** para salvar o IMC no histórico.
-- **Histórico** dos cálculos salvos, com opção de apagar tudo.
-- **Layout responsivo**, pensado para celular e desktop.
+| Seção | Rota | O que faz |
+|---|---|---|
+| Início | `#inicio` | Hero, estatísticas, "como funciona", destaques de conceitos/pratos/bebidas, FAQ e CTA |
+| Aprender | `#aprender` | 6 conceitos de alimentação (proteína, carboidrato, gorduras, fibras, vitaminas/minerais, água) com "o que é / para que serve / onde encontrar / dica", prato ideal 50·25·25 e seção de referências/fontes |
+| Meu prato | `#pratos` | 14 pratos com foto real, filtros por cozinha (gosto culinário), tempo, busca, restrições (vegetariano, vegano, sem glúten/lactose) e favoritos; receita completa em modal; **montador de prato em 5 grupos** (base + proteína + vegetais + gordura boa + sabor) com soma de kcal/macros ao vivo e salvamento dos seus pratos |
+| Bebidas | `#bebidas` | 9 bebidas com foto, calorias, açúcar e cafeína comparados; tabela comparativa e trocas inteligentes |
+| Calculadora | `#calculadora` | IMC com faixas, plano de ação, alimentação e treinos por faixa |
+| Boas práticas | `#boas-praticas` / `#tema/<n>` | 6 temas (alimentação, atividade, treinos em casa/academia, hidratação, descanso) |
+| Treinos | `#treinos` | Treinos em casa e na academia; para usuários logados, adaptados à faixa do último IMC |
+| Entrar / Histórico | `#entrar` / `#historico` | Cadastro/login **locais** (localStorage) e histórico de IMC — protótipo, sem backend |
 
-## Como funciona o IMC
+### Personalização por IMC
+Ao calcular o IMC (com ou sem login), a faixa fica salva no navegador e **pratos e bebidas são reordenados e sinalizados** com ★ "Recomendado para sua faixa de IMC", com banner explicativo em cada página:
 
-| Faixa | IMC |
-|---|---|
-| Abaixo do peso | menor que 18,5 |
-| Peso normal | 18,5 a 24,9 |
-| Sobrepeso | 25 a 29,9 |
-| Obesidade | 30 ou mais |
+- **Abaixo do peso** → pratos energéticos/proteicos e bebidas calóricas úteis primeiro
+- **Normal** → equilibrados em destaque
+- **Sobrepeso/Obesidade** → leves e proteicos primeiro; bebidas de poucas calorias (água aromatizada, hibisco, chás) no topo e refrigerante por último
 
-O resultado não é salvo automaticamente. Para guardar o cálculo, o usuário precisa estar logado e clicar em **Salvar no histórico**.
+Regra educativa transparente em `scorePrato()`/`scoreBebida()` (`js/app.js`), baseada em kcal/proteína/gordura — **não é prescrição individual**.
 
-## Como executar
+## Paleta de cores (60/30/10)
 
-Não há instalação nem dependências.
+| Uso | Cor | Onde |
+|---|---|---|
+| 60% principal | `#F7F6F2` | fundo geral e respiro |
+| 30% secundária | `#2B2D7C` | títulos, menu ativo, seções navy, rodapé |
+| 10% impacto | `#FC1512` | CTAs principais, destaques ★, detalhes |
 
-1. Baixe ou clone o repositório.
-2. Abra `index.html` no navegador.
-
-Para evitar problemas de caminho, recomendo usar uma extensão como o **Live Server** do VS Code.
+Definida em variáveis CSS no `:root` de `css/style.css` (`--bg`, `--navy`, `--red`, com tons derivados `--navy-2`, `--sand`, `--navy-soft`).
 
 ## Estrutura
 
 ```
-site-fitness-html/
-├── index.html        # Estrutura de todas as páginas (SPA com roteamento por hash)
+site-fitness-v2/
+├── index.html          # todas as views (SPA por hash)
 ├── css/
-│   └── style.css     # Estilos e layout responsivo
-├── assets/
-│   ├── logo.png      # Logo do HealthMeta
-│   └── topicos/      # Ilustrações dos temas de boas práticas (SVG)
+│   └── style.css       # design system completo (v5: polimento profissional)
 ├── js/
-│   ├── data.js       # Textos e dados das faixas, tópicos e frases
-│   └── app.js        # Lógica: IMC, login, histórico e treinos
-└── README.md
+│   ├── data.js         # dados: FAIXAS de IMC, CONCEITOS, PRATOS, BEBIDAS, MONTE_GRUPOS, REFERENCIAS, TOPICOS, FRASES
+│   └── app.js          # roteamento por hash, IMC, sessão local, filtros, montador, adaptação por IMC, modal
+├── assets/
+│   ├── logo.png
+│   └── topicos/*.svg   # ilustrações das boas práticas (recoloridas na paleta)
+└── preview/            # capturas PNG de QA (não fazem parte do site)
 ```
 
-## Armazenamento local
+## Dados e imagens
 
-Os dados ficam no `localStorage` do navegador:
+- **Fotos de pratos e bebidas:** URLs remotas do **Pexels** (`images.pexels.com`, licença livre) — nenhum arquivo de foto dentro do projeto. Editar/adicionar fotos = trocar o campo `foto` em `js/data.js`.
+- **Referências** (seção "Aprender"): Guia Alimentar para a População Brasileira (Ministério da Saúde), fórmula do PF da Rita Lobo/Panelinha, Prato Saudável de Harvard, bowls Sweetgreen/DIG/Boali e orientação do CFN sobre hidratação. Pratos inspirados são sinalizados com ★ — são inspirações, não endossos.
+- **Persistência:** tudo em `localStorage` com prefixo `healthmeta_` (sessão, usuários, histórico, favoritos, meus pratos, último IMC). Sem banco de dados: limpar os dados do navegador apaga tudo.
 
-| Chave | Conteúdo |
+## Edição rápida
+
+| Quero mudar… | Arquivo |
 |---|---|
-| `healthmeta_users` | Usuários cadastrados |
-| `healthmeta_session` | E-mail do usuário logado |
-| `healthmeta_hist_<email>` | Histórico de IMC de cada usuário |
+| Textos das seções | `index.html` |
+| Pratos, bebidas, conceitos, ingredientes | `js/data.js` (`PRATOS`, `BEBIDAS`, `CONCEITOS`, `MONTE_GRUPOS`) |
+| Cores, fontes, espaçamentos | `css/style.css` (`:root` e bloco "v5 · polimento profissional" no fim) |
+| Comportamentos/filtros/regras de IMC | `js/app.js` (`scorePrato`, `scoreBebida`, `aplicarFiltros`, `montarBebidas`) |
 
-Como os dados ficam no navegador, eles não são compartilhados entre dispositivos e somem se o navegador limpar os dados do site.
+## Observações
 
-## Limitações conhecidas
-
-- **Senhas em texto puro.** Este é um protótipo. Antes de qualquer uso real, é preciso um backend com senhas protegidas por hash, como bcrypt.
-- **Sem servidor e sem banco de dados.** Tudo roda no navegador.
-- **Sem validação de e-mail real.** Qualquer endereço com `@` é aceito.
-
-## Próximos passos
-
-### Vincular a vendas
-
-A ideia é transformar o site também em uma loja de produtos de saúde e fitness, ligada às orientações de cada faixa do IMC. Por exemplo, para a faixa de sobrepeso, o site poderia sugerir produtos como equipamentos para treino em casa ou suplementos indicados por um profissional.
-
-Para isso, seria preciso:
-
-- Um **catálogo de produtos** com nome, preço, imagem, estoque e a faixa de IMC para a qual cada item faz sentido.
-- Um **carrinho e um fluxo de compra**, com cálculo de frete e confirmação do pedido.
-- Um **gateway de pagamento** (como Mercado Pago ou Stripe), para que os dados de cartão nunca passem pelo código do site.
-- Um **controle de estoque** que baixa a quantidade a cada venda e avisa quando um produto acaba.
-- Um **backend com banco de dados**, para guardar usuários, pedidos e produtos com segurança.
-
-Como o site hoje não tem backend, essa etapa depende da primeira: uma API e um banco de dados com autenticação segura.
-
-## Autor
-
-Erbeson Brito de Souza, 22 anos, estudante da Faculdade de Análise e Desenvolvimento de Sistemas (ADS).
+- Compatível com desktop e mobile (menu hambúrguer ≤1080 px).
+- Faz parte do pacote `site-fitness-v2.zip`, ao lado do zip original `site-fitness.zip`.
