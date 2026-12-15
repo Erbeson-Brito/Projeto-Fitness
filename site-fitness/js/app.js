@@ -64,12 +64,16 @@
   }
 
   // ---------- rotas ----------
-  const VIEWS = ["inicio", "aprender", "pratos", "bebidas", "calculadora", "boas-praticas", "tema", "treinos", "entrar", "historico"];
+  const VIEWS = ["inicio", "aprender", "frutas", "pratos", "bebidas", "calculadora", "boas-praticas", "tema", "treinos", "entrar", "historico"];
   const IMAGENS_TEMA = ["alimentacao", "atividade", "treinos-casa", "academia", "hidratacao", "descanso"];
   const PROTEGIDAS = ["historico"];
 
   function mostrar(rota) {
     const [base, sub] = String(rota).split("/");
+    if (base === "frutas") {
+      if (sub && typeof FRUTAS !== "undefined" && FRUTAS.some((f) => f.id === sub)) { selecionarFruta(sub, false); }
+      rota = "frutas";
+    }
     if (base === "tema") {
       if (TOPICOS[Number(sub)]) { renderTema(Number(sub)); rota = "tema"; }
       else rota = "boas-praticas";
@@ -92,13 +96,34 @@
     if (box) { box.textContent = msg; box.hidden = false; }
   }
 
+  function msgAuthGlobal(texto) {
+    const box = $("#aviso-entrar");
+    if (box) { box.textContent = texto; box.hidden = false; }
+  }
+
   // ---------- cabeçalho / sessão ----------
+  function fecharPerfil() {
+    const menu = $("#perfilMenu"), btn = $("#perfilBtn");
+    if (!menu) return;
+    menu.hidden = true;
+    btn.setAttribute("aria-expanded", "false");
+  }
   function atualizarCabecalho() {
     const u = usuarioAtual();
-    $("#userLabel").hidden = !u;
-    if (u) $("#userLabel").textContent = "Olá, " + u.nome;
+    $("#perfil").hidden = !u;
     $("#authLink").hidden = !!u;
-    $("#logoutBtn").hidden = !u;
+    $("#logoutBtn").hidden = true;
+    if (u) {
+      const nome = (u.nome || u.email).trim();
+      const ini = nome.split(/\s+/).slice(0, 2).map((p) => p[0]).join("").toUpperCase();
+      const n = getHistorico().length;
+      $("#perfilIni").textContent = ini;
+      $("#perfilNome").textContent = nome.split(/\s+/)[0];
+      $("#perfilNomeCompleto").textContent = nome;
+      $("#perfilEmail").textContent = u.email;
+      $("#perfilHist").textContent = n === 0 ? "Nenhum cálculo de IMC salvo ainda" : n + (n === 1 ? " cálculo de IMC salvo" : " cálculos de IMC salvos");
+      fecharPerfil();
+    }
     $$("[data-auth]").forEach((a) => { a.hidden = !u; });
     renderUltimoIMC();
     renderTreinos();
@@ -772,10 +797,291 @@
     liberarSkel("referencias-grid");
   }
 
+  // ---------- frutas: escolher, comparar e calcular a porção ----------
+  let frutaSelId = "banana";
+  let frutaGramas = 118;
+  let frutaCategoria = "todas";
+  let frutaOrdem = "nome";
+  const VD = { vitC: 45, potassio: 3500, folato: 240, calcio: 1000, ferro: 14 };
+  function frutasDisponiveis() { return typeof FRUTAS !== "undefined" ? FRUTAS : []; }
+  function frutaAtual() { return frutasDisponiveis().find((f) => f.id === frutaSelId) || frutasDisponiveis()[0]; }
+  function getFrutaFavs() { return store.get("healthmeta_frutas_fav", []); }
+  function toggleFrutaFav(id) {
+    let favs = getFrutaFavs();
+    favs = favs.includes(id) ? favs.filter((x) => x !== id) : [...favs, id];
+    store.set("healthmeta_frutas_fav", favs);
+    renderFrutasGrid(); renderFrutaDetalhe();
+  }
+  function nomeCategoriaFruta(id) {
+    const c = (typeof FRUTA_CATEGORIAS !== "undefined" ? FRUTA_CATEGORIAS : []).find((x) => x.id === id);
+    return c ? c.nome : id;
+  }
+  function filtrarFrutas() {
+    const buscaEl = $("#fruta-busca");
+    const busca = buscaEl ? buscaEl.value.toLowerCase().trim() : "";
+    const favs = getFrutaFavs();
+    let listaFr = frutasDisponiveis().filter((f) => {
+      if (frutaCategoria === "favoritas" && !favs.includes(f.id)) return false;
+      if (frutaCategoria !== "todas" && frutaCategoria !== "favoritas" && !f.categorias.includes(frutaCategoria)) return false;
+      if (busca && !(f.nome + " " + f.categorias.map(nomeCategoriaFruta).join(" ") + " " + f.beneficios.join(" ")).toLowerCase().includes(busca)) return false;
+      return true;
+    });
+    const ord = {
+      nome: (a, b) => a.nome.localeCompare(b.nome, "pt-BR"),
+      "kcal-asc": (a, b) => a.kcal - b.kcal,
+      "kcal-desc": (a, b) => b.kcal - a.kcal,
+      fibra: (a, b) => b.fibra - a.fibra,
+      vitc: (a, b) => b.vitC - a.vitC
+    };
+    listaFr = [...listaFr].sort(ord[frutaOrdem] || ord.nome);
+    return listaFr;
+  }
+  function limparNum(n) { return (Math.round(n * 10) / 10).toLocaleString("pt-BR", { maximumFractionDigits: 1 }); }
+  function cardFruta(f) {
+    const fav = getFrutaFavs().includes(f.id);
+    const sel = f.id === frutaSelId;
+    const btn = el("button", { class: "fruta-card" + (sel ? " ativo" : ""), type: "button", "aria-pressed": String(sel) }, [
+      el("img", { class: "fruta-foto", src: f.foto, alt: "Foto de " + f.nome.toLowerCase(), loading: "lazy" }),
+      el("span", { class: "fruta-card-corpo" }, [
+        el("span", { class: "fruta-card-nome" }, [f.nome]),
+        el("span", { class: "fruta-card-kcal" }, [f.kcal + " kcal", el("small", null, [" / 100 g"])]),
+        el("span", { class: "fruta-card-cat" }, [f.categorias.map(nomeCategoriaFruta).join(" · ")])
+      ]),
+      el("span", { class: "fruta-card-fav" + (fav ? " on" : ""), "aria-hidden": "true" }, [fav ? "♥" : "♡"])
+    ]);
+    btn.addEventListener("click", () => selecionarFruta(f.id, true));
+    fadeInImg(btn.querySelector("img"));
+    return btn;
+  }
+  function renderFrutasGrid() {
+    const grid = $("#frutas-grid"); if (!grid) return;
+    const listaFr = filtrarFrutas();
+    grid.innerHTML = "";
+    if (!listaFr.length) {
+      grid.append(el("div", { class: "card vazio-filtros" }, [
+        el("h3", null, ["Nenhuma fruta por aqui"]),
+        el("p", null, ["Tente outra busca ou limpe o filtro de categoria."])
+      ]));
+    } else {
+      listaFr.forEach((f) => grid.append(cardFruta(f)));
+    }
+    const cont = $("#frutas-contagem");
+    if (cont) cont.textContent = listaFr.length + " de " + frutasDisponiveis().length + " frutas" + (getFrutaFavs().length ? " · ♥ " + getFrutaFavs().length + " favorita(s)" : "");
+    $$("#fruta-categorias .chip-check").forEach((b) => b.classList.toggle("ativo", b.dataset.c === frutaCategoria));
+  }
+  function selecionarFruta(id, rolar) {
+    const f = frutasDisponiveis().find((x) => x.id === id); if (!f) return;
+    frutaSelId = id;
+    frutaGramas = f.porcaoG;
+    renderFrutasGrid(); renderFrutaDetalhe(); renderFrutaRanking();
+    if (rolar) {
+      const d = $("#fruta-detalhe");
+      if (d && window.innerWidth <= 960) d.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
+  function atualizarNumerosFruta() {
+    const box = $("#fruta-detalhe"); if (!box) return;
+    const f = frutaAtual(); if (!f) return;
+    const fat = frutaGramas / 100;
+    const kcal = Math.round(f.kcal * fat);
+    const carbos = f.c * fat;
+    const cg = Math.round((f.ig * carbos) / 100);
+    const cgRotulo = cg <= 10 ? "baixa" : cg <= 19 ? "moderada" : "alta";
+    const pk = f.p * fat * 4, ck = carbos * 4, gk = f.g * fat * 9;
+    const totMacro = pk + ck + gk || 1;
+    const pct = (v) => Math.round((v / totMacro) * 100);
+    const camin = Math.max(1, Math.round(kcal / 4.2));
+    const boxes = box.querySelectorAll(".fruta-nutri-box b");
+    const vals = [kcal + " kcal", limparNum(f.p * fat) + " g", limparNum(carbos) + " g", limparNum(f.g * fat) + " g", limparNum(f.fibra * fat) + " g", limparNum(f.acucar * fat) + " g"];
+    boxes.forEach((bEl, i) => { if (vals[i]) bEl.textContent = vals[i]; });
+    const bars = box.querySelectorAll(".fruta-macro-barra i");
+    const widths = [pct(pk), pct(ck), pct(gk)];
+    bars.forEach((bEl, i) => { if (widths[i] !== undefined) bEl.style.width = widths[i] + "%"; });
+    const leg = box.querySelectorAll(".macro-legenda b");
+    const legVals = [pct(pk) + "%", pct(ck) + "%", pct(gk) + "%"];
+    leg.forEach((bEl, i) => { if (legVals[i]) bEl.textContent = legVals[i]; });
+    const aguaP = box.querySelector(".fruta-detalhe-card > p.muted");
+    if (aguaP) aguaP.textContent = "Água: " + limparNum(f.agua * fat) + " g de " + frutaGramas + " g · Carga glicêmica da porção: " + cg + " (" + cgRotulo + ") · Equivale a ≈" + camin + " min de caminhada moderada (adulto de 70 kg, estimativa).";
+    const microsDados = [
+      [f.vitC * fat, VD.vitC, "mg"], [f.potassio * fat, VD.potassio, "mg"],
+      [f.folato * fat, VD.folato, "mcg"], [f.calcio * fat, VD.calcio, "mg"]
+    ];
+    box.querySelectorAll(".fruta-micro").forEach((mEl, i) => {
+      const d = microsDados[i]; if (!d) return;
+      const bEl = mEl.querySelector(".fruta-micro-topo b");
+      const iEl = mEl.querySelector(".fruta-micro-barra i");
+      if (bEl) bEl.textContent = limparNum(d[0]) + " " + d[2] + " (" + Math.round(d[0] / d[1] * 100) + "% VD)";
+      if (iEl) iEl.style.width = Math.min(100, Math.round(d[0] / d[1] * 100)) + "%";
+    });
+  }
+  function renderFrutaDetalhe() {
+    const box = $("#fruta-detalhe"); if (!box) return;
+    const f = frutaAtual(); if (!f) return;
+    const fat = frutaGramas / 100;
+    const kcal = Math.round(f.kcal * fat);
+    const carbos = f.c * fat;
+    const cg = Math.round((f.ig * carbos) / 100);
+    const cgRotulo = cg <= 10 ? "Baixa" : cg <= 19 ? "Moderada" : "Alta";
+    const pk = f.p * fat * 4, ck = carbos * 4, gk = f.g * fat * 9;
+    const totMacro = pk + ck + gk || 1;
+    const pct = (v) => Math.round((v / totMacro) * 100);
+    const fav = getFrutaFavs().includes(f.id);
+    const favBtn = el("button", { class: "fav-btn" + (fav ? " ativo" : ""), type: "button", "aria-label": fav ? "Desfavoritar fruta" : "Favoritar fruta" }, [fav ? "♥" : "♡"]);
+    favBtn.addEventListener("click", () => toggleFrutaFav(f.id));
+    const range = el("input", { type: "range", id: "fruta-range", min: "10", max: "400", step: "5", value: String(frutaGramas), "aria-label": "Gramas da porção" });
+    range.addEventListener("input", () => {
+      frutaGramas = Number(range.value);
+      const numEl = box.querySelector("#fruta-gramas");
+      if (numEl) numEl.value = String(frutaGramas);
+      atualizarNumerosFruta();
+    });
+    range.addEventListener("change", () => { frutaGramas = Number(range.value); renderFrutaDetalhe(); });
+    const num = el("input", { type: "number", id: "fruta-gramas", min: "5", max: "600", step: "5", value: String(frutaGramas), "aria-label": "Gramas da porção" });
+    num.addEventListener("change", () => {
+      const v = Math.max(5, Math.min(600, Number(num.value) || f.porcaoG));
+      frutaGramas = v; renderFrutaDetalhe();
+    });
+    const btn100 = el("button", { class: "tag-sm", type: "button" }, ["100 g"]);
+    btn100.addEventListener("click", () => { frutaGramas = 100; renderFrutaDetalhe(); });
+    const btnPadrao = el("button", { class: "tag-sm", type: "button" }, [f.porcaoRotulo + " (" + f.porcaoG + " g)"]);
+    btnPadrao.addEventListener("click", () => { frutaGramas = f.porcaoG; renderFrutaDetalhe(); });
+    const porcaoBtns = el("div", { class: "fruta-porcao-btns" }, [btn100, btnPadrao]);
+    const nutriBox = (b, s) => el("div", { class: "fruta-nutri-box" }, [el("b", null, [b]), el("span", null, [s])]);
+    const micros = [
+      ["Vitamina C", f.vitC * fat, VD.vitC, "mg"],
+      ["Potássio", f.potassio * fat, VD.potassio, "mg"],
+      ["Folato", f.folato * fat, VD.folato, "mcg"],
+      ["Cálcio", f.calcio * fat, VD.calcio, "mg"]
+    ].map(([nomeM, v, vd, un]) =>
+      el("div", { class: "fruta-micro" }, [
+        el("div", { class: "fruta-micro-topo" }, [el("span", null, [nomeM]), el("b", null, [limparNum(v) + " " + un + " (" + Math.round(v / vd * 100) + "% VD)"])]),
+        el("div", { class: "fruta-micro-barra" }, [el("i", { style: "width:" + Math.min(100, Math.round(v / vd * 100)) + "%" })])
+      ])
+    );
+    const macroBarra = el("div", { class: "macro-barra fruta-macro-barra" }, [
+      el("i", { style: "width:" + pct(pk) + "%;background:#2F7D4F" }),
+      el("i", { style: "width:" + pct(ck) + "%;background:#D9A441" }),
+      el("i", { style: "width:" + pct(gk) + "%;background:#E0312D" })
+    ]);
+    const camin = Math.max(1, Math.round(kcal / 4.2));
+    box.innerHTML = "";
+    box.append(el("article", { class: "card fruta-detalhe-card" }, [
+      el("div", { class: "fruta-detalhe-topo" }, [
+        el("img", { class: "fruta-detalhe-foto", src: f.foto, alt: "Foto de " + f.nome.toLowerCase() }),
+        el("div", { class: "fruta-detalhe-titulo" }, [
+          el("h2", null, [f.nome]),
+          el("p", { class: "muted" }, [f.frase]),
+          el("div", { class: "tags" }, [
+            el("span", { class: "tag-sm" }, [f.categorias.map(nomeCategoriaFruta).join(" · ")]),
+            el("span", { class: "tag-sm" }, ["Safra: " + f.safra]),
+            el("span", { class: "tag-sm red" }, ["IG " + f.igRotulo + " (~" + f.ig + ")"])
+          ])
+        ]),
+        favBtn
+      ]),
+      el("div", { class: "fruta-porcao" }, [
+        el("div", { class: "fruta-porcao-label" }, [el("strong", null, ["Sua porção"]), el("span", { class: "muted pequeno" }, ["≈ " + f.porcaoRotulo])]),
+        el("div", { class: "fruta-porcao-ctrl" }, [
+          range,
+          el("label", { class: "fruta-gramas-label" }, [num, el("span", null, ["g"])]),
+          porcaoBtns
+        ])
+      ]),
+      el("div", { class: "fruta-nutri-grid" }, [
+        nutriBox(String(kcal) + " kcal", "energia"),
+        nutriBox(limparNum(f.p * fat) + " g", "proteína"),
+        nutriBox(limparNum(carbos) + " g", "carboidrato"),
+        nutriBox(limparNum(f.g * fat) + " g", "gordura"),
+        nutriBox(limparNum(f.fibra * fat) + " g", "fibra"),
+        nutriBox(limparNum(f.acucar * fat) + " g", "açúcar natural")
+      ]),
+      el("h3", { class: "fruta-sub" }, ["De onde vêm as calorias?"]),
+      macroBarra,
+      el("div", { class: "macro-legenda" }, [
+        el("span", null, ["Proteína ", el("b", null, [pct(pk) + "%"])]),
+        el("span", null, ["Carboidrato ", el("b", null, [pct(ck) + "%"])]),
+        el("span", null, ["Gordura ", el("b", null, [pct(gk) + "%"])])
+      ]),
+      el("p", { class: "muted pequeno", style: "margin-top:8px" }, [
+        "Água: " + limparNum(f.agua * fat) + " g de " + frutaGramas + " g · Carga glicêmica da porção: " + cg + " (" + cgRotulo.toLowerCase() + ") · Equivale a ≈" + camin + " min de caminhada moderada (adulto de 70 kg, estimativa)."
+      ]),
+      el("h3", { class: "fruta-sub" }, ["Micronutrientes na porção"]),
+      el("div", { class: "fruta-micros" }, micros),
+      el("h3", { class: "fruta-sub" }, ["Por que vale a pena"]),
+      el("ul", { class: "lista" }, f.beneficios.map((t) => el("li", null, [t]))),
+      el("p", { class: "dica-beb" }, ["Como escolher e comer: " + f.dica]),
+      el("p", { class: "atencao" }, ["Atenção: " + f.atencao]),
+      el("p", { class: "nota" }, ["Valores aproximados por 100 g (TBCA/USDA), calculados para a sua porção. % VD = valores diários de referência para adultos (ANVISA). Não substitui orientação de nutricionista."]),
+      el("div", { class: "acoes", style: "margin-top:10px" }, [
+        el("a", { class: "btn btn-primary btn-sm", href: "#pratos" }, ["Ver pratos com frutas →"]),
+        el("a", { class: "btn btn-outline btn-sm", href: "#bebidas" }, ["Comparar com bebidas →"])
+      ])
+    ]));
+    fadeInImg(box.querySelector("img"));
+  }
+  function renderFrutaRanking() {
+    const box = $("#fruta-ranking"); if (!box) return;
+    const ordenadas = [...frutasDisponiveis()].sort((a, b) => a.kcal - b.kcal);
+    const max = Math.max(...ordenadas.map((f) => f.kcal), 1);
+    box.innerHTML = "";
+    ordenadas.forEach((f) => {
+      const sel = f.id === frutaSelId;
+      const row = el("button", { class: "ranking-row" + (sel ? " ativo" : ""), type: "button", "aria-pressed": String(sel) }, [
+        el("img", { class: "ranking-foto", src: f.foto, alt: "", loading: "lazy" }),
+        el("span", { class: "ranking-nome" }, [f.nome]),
+        el("span", { class: "ranking-barra" }, [el("i", { style: "width:" + Math.max(6, Math.round(f.kcal / max * 100)) + "%;background:linear-gradient(90deg," + f.cor + ")" })]),
+        el("b", { class: "ranking-kcal" }, [f.kcal + " kcal"])
+      ]);
+      row.addEventListener("click", () => selecionarFruta(f.id, true));
+      fadeInImg(row.querySelector("img"));
+      box.append(row);
+    });
+  }
+  function montarFrutasDestaque() {
+    const dest = $("#frutas-destaque"); if (!dest) return;
+    dest.innerHTML = "";
+    ["banana", "morango", "mamao", "abacate"].forEach((id) => {
+      const f = frutasDisponiveis().find((x) => x.id === id); if (!f) return;
+      const card = el("a", { class: "card fruta-destaque-card", href: "#frutas/" + id }, [
+        el("img", { class: "fruta-destaque-foto", src: f.foto, alt: "Foto de " + f.nome.toLowerCase(), loading: "lazy" }),
+        el("span", { class: "fruta-destaque-corpo" }, [
+          el("h3", null, [f.nome]),
+          el("p", null, [f.frase]),
+          el("span", { class: "tag-sm red" }, [f.kcal + " kcal / 100 g · " + f.porcaoRotulo + " ≈ " + Math.round(f.kcal * f.porcaoG / 100) + " kcal"]),
+          el("span", { class: "link-topico" }, ["Calcular minha porção →"])
+        ])
+      ]);
+      fadeInImg(card.querySelector("img"));
+      dest.append(card);
+    });
+  }
+  function montarFrutas() {
+    if (!frutasDisponiveis().length) return;
+    const cats = $("#fruta-categorias");
+    if (cats && !cats.children.length) {
+      const mk = (id, nome) => {
+        const b = el("button", { class: "chip-check" + (id === frutaCategoria ? " ativo" : ""), type: "button", "data-c": id }, [nome]);
+        b.addEventListener("click", () => { frutaCategoria = id; renderFrutasGrid(); });
+        return b;
+      };
+      cats.append(mk("todas", "Todas"), mk("favoritas", "♥ Favoritas"));
+      (typeof FRUTA_CATEGORIAS !== "undefined" ? FRUTA_CATEGORIAS : []).forEach((c) => cats.append(mk(c.id, c.nome)));
+    }
+    const busca = $("#fruta-busca");
+    if (busca) busca.addEventListener("input", renderFrutasGrid);
+    const ordem = $("#fruta-ordem");
+    if (ordem) ordem.addEventListener("change", () => { frutaOrdem = ordem.value; renderFrutasGrid(); });
+    const f0 = frutaAtual();
+    if (f0) frutaGramas = f0.porcaoG;
+    renderFrutasGrid(); renderFrutaDetalhe(); renderFrutaRanking(); montarFrutasDestaque();
+    liberarSkel("frutas-grid"); liberarSkel("fruta-detalhe");
+  }
+
   // ---------- inicialização ----------
   document.addEventListener("DOMContentLoaded", () => {
     montarConteudoEstatico();
     montarConceitos();
+    montarFrutas();
     montarPratosUI();
     montarBebidas();
     montarReferencias();
@@ -784,6 +1090,47 @@
     $("#form-cadastrar").addEventListener("submit", onCadastrar);
     $("#form-entrar").addEventListener("submit", onEntrar);
     $("#logoutBtn").addEventListener("click", onSair);
+    const pBtn = $("#perfilBtn"), pMenu = $("#perfilMenu");
+    pBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      const abrir = pMenu.hidden;
+      pMenu.hidden = !abrir;
+      pBtn.setAttribute("aria-expanded", String(abrir));
+    });
+    pMenu.addEventListener("click", (ev) => { if (ev.target.closest("a")) fecharPerfil(); });
+    document.addEventListener("click", (ev) => { if (!$("#perfil").contains(ev.target)) fecharPerfil(); });
+    document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && !pMenu.hidden) { fecharPerfil(); pBtn.focus(); } });
+    $("#perfilSair").addEventListener("click", () => { fecharPerfil(); onSair(); });
+    const dlgApagar = $("#apagar-dialog");
+    $("#perfilApagar").addEventListener("click", () => {
+      fecharPerfil();
+      $("#form-apagar").reset();
+      $("#erro-apagar").hidden = true;
+      dlgApagar.showModal();
+      $("#apagar-senha").focus();
+    });
+    $("#apagar-cancelar").addEventListener("click", () => dlgApagar.close());
+    $("#form-apagar").addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      const u = usuarioAtual();
+      const users = store.get("healthmeta_users", {});
+      if (!u || !users[u.email]) { dlgApagar.close(); onSair(); return; }
+      if (users[u.email].senha !== $("#apagar-senha").value) {
+        const erro = $("#erro-apagar");
+        erro.textContent = "Senha incorreta. Tente de novo."; erro.hidden = false;
+        $("#apagar-senha").focus();
+        return;
+      }
+      delete users[u.email];
+      store.set("healthmeta_users", users);
+      store.remove(historicoKey(u.email));
+      store.remove("healthmeta_ultimo_imc");
+      store.remove("healthmeta_session");
+      dlgApagar.close();
+      onSair();
+      mostrar("entrar");
+      msgAuthGlobal("Sua conta foi apagada deste navegador. Você pode criar uma nova quando quiser.");
+    });
     $$(".tab").forEach((t) => t.addEventListener("click", () => trocarAba(t.dataset.aba)));
     const menuBtn = $("#menuBtn"), menuNav = $("#menuPrincipal");
     if (menuBtn && menuNav) {
