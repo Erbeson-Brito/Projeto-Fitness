@@ -640,3 +640,12 @@ h2{letter-spacing:-.015em}
 #form-apagar h2{font-size:1.2rem}
 #form-apagar .acoes{justify-content:flex-end}
 @media (max-width:480px){.perfil-nome{display:none}.perfil-btn{padding-right:8px}.perfil-menu{width:min(272px,calc(100vw - 32px))}}
+
+/* ===== v9 · cabeçalho mobile: menu, login e perfil agrupados à direita ===== */
+@media (max-width:1080px){
+  .nav{gap:10px}
+  .menu-btn{margin-left:auto;order:2}
+  .auth{margin-left:0;order:3;gap:8px}
+  .menu{order:4}
+  .perfil-menu{right:0}
+}
