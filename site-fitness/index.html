@@ -5,13 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#2B2D7C" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="HealthMeta · Entenda o que você come. Monte seu prato." />
-    <meta property="og:description" content="Aprenda proteína, carboidrato, gordura, fibras e bebidas — e monte pratos com o seu gosto, conforme a sua faixa de IMC." />
+    <meta property="og:title" content="HealthMeta" />
+    <meta property="og:description" content="Aprenda proteína, carboidrato, gordura e fibras, explore 18 frutas com calorias, nutrientes e porção em gramas — e monte pratos com o seu gosto, conforme a sua faixa de IMC." />
     <link rel="preconnect" href="https://images.pexels.com" />
-    <title>HealthMeta · Entenda o que você come. Monte seu prato.</title>
+    <title>HealthMeta</title>
     <meta name="description" content="Aprenda o que é proteína, carboidrato, gordura, fibra e mais — e monte pratos do seu jeito, com o seu gosto culinário. Conteúdo educativo gratuito." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="css/style.css" />
     <link rel="shortcut icon" href="assets/logo.png" type="image/x-icon" />
   </head>
@@ -23,6 +23,7 @@
         <nav class="menu" id="menuPrincipal" aria-label="Principal">
           <a href="#inicio">Início</a>
           <a href="#aprender">Aprender</a>
+          <a href="#frutas">Frutas</a>
           <a href="#pratos">Meu prato</a>
           <a href="#bebidas">Bebidas</a>
           <a href="#calculadora">Calculadora</a>
@@ -31,7 +32,25 @@
           <a href="#historico" data-auth hidden>Histórico</a>
         </nav>
         <div class="auth">
-          <span id="userLabel" class="user-label" hidden></span>
+          <div class="perfil" id="perfil" hidden>
+            <button id="perfilBtn" class="perfil-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="perfilMenu">
+              <span class="avatar" id="perfilIni" aria-hidden="true"></span>
+              <span id="perfilNome" class="perfil-nome"></span>
+              <span class="perfil-seta" aria-hidden="true">▾</span>
+            </button>
+            <div id="perfilMenu" class="perfil-menu" hidden>
+              <div class="perfil-topo">
+                <p class="perfil-nome-completo" id="perfilNomeCompleto"></p>
+                <p class="perfil-email" id="perfilEmail"></p>
+                <p class="perfil-hist" id="perfilHist"></p>
+              </div>
+              <a href="#historico">Meu histórico de IMC</a>
+              <a href="#calculadora">Calcular IMC</a>
+              <a href="#pratos">Montar meu prato</a>
+              <button id="perfilSair" class="perfil-sair" type="button">Sair da conta</button>
+              <button id="perfilApagar" class="perfil-apagar" type="button">Apagar conta</button>
+            </div>
+          </div>
           <a href="#entrar" id="authLink" class="btn btn-navy btn-sm">Entrar</a>
           <button id="logoutBtn" class="btn btn-outline btn-sm" type="button" hidden>Sair</button>
         </div>
@@ -43,73 +62,66 @@
       <section id="inicio" class="view">
         <div class="container hero">
           <div class="hero-texto">
-            <span class="pill"><span class="dot"></span> Saúde no seu ritmo · Grátis para explorar</span>
-            <h1>Coma bem <span class="destaque-red">do seu jeito</span>.<br />Entenda o que você come.</h1>
-            <p class="slogan">Sua meta, seu centro, sua força.</p>
-            <p class="lead">
-              Nada de dieta genérica: aprenda o que é proteína, carboidrato,
-              gordura e fibra, escolha bebidas sem cair em armadilhas de
-              açúcar — e monte pratos com o seu gosto culinário, na sua
-              rotina, com ou sem academia.
-            </p>
+            <p class="kicker">Educação alimentar gratuita, sem cadastro</p>
+            <h1>Entenda o que você come e monte pratos que cabem na sua rotina.</h1>
+            <p class="lead">Aprenda o papel de cada nutriente, compare frutas e bebidas com números aproximados e monte pratos pelo seu gosto. Depois de calcular o IMC, as sugestões se ajustam à sua faixa.</p>
             <div class="acoes">
-              <a href="#pratos" class="btn btn-primary">Montar meu prato →</a>
-              <a href="#aprender" class="btn btn-outline">Aprender conceitos</a>
+              <a href="#pratos" class="btn btn-primary">Montar meu prato</a>
+              <a href="#frutas" class="btn btn-outline">Explorar frutas</a>
             </div>
-            <p class="microtrust"><strong>Sem cadastro para explorar</strong> · Conteúdo educativo · Não substitui um nutricionista</p>
-            <div class="hero-prova" aria-hidden="true">
-              <div><b>6</b><span>conceitos essenciais</span></div>
-              <div><b>14</b><span>pratos com foto p/ inspirar</span></div>
-              <div><b>9</b><span>bebidas comparadas</span></div>
-              <div><b>5</b><span>passos p/ montar o seu</span></div>
-            </div>
+            <p class="microtrust">Conteúdo educativo. Não substitui um nutricionista.</p>
             <aside id="ultimo-imc" class="card ultimo-imc" hidden></aside>
           </div>
 
-          <figure class="prato-visual" style="margin:0">
-            <img class="hero-foto" src="https://images.pexels.com/photos/34227769/pexels-photo-34227769.jpeg?auto=compress&cs=tinysrgb&w=900" alt="Bowl com frango grelhado, quinoa e vegetais frescos" loading="eager" onload="this.classList.add('loaded')" onerror="this.classList.add('loaded')" />
-            <div class="rotulo-topo"><strong>Seu prato ideal</strong><span class="tag">50 · 25 · 25</span></div>
-            <div class="barra-proporcao" role="img" aria-label="Proporção do prato ideal: metade vegetais, um quarto proteína, um quarto carboidrato integral">
-              <span style="background:var(--navy);flex:2"></span><span style="background:var(--red);flex:1"></span><span style="background:#B8AE97;flex:1"></span>
+          <figure class="plate-fig">
+            <div class="plate">
+              <div class="plate-face">
+                <img class="hero-foto" src="https://images.pexels.com/photos/34227769/pexels-photo-34227769.jpeg?auto=compress&cs=tinysrgb&w=900" alt="Prato com frango grelhado, quinoa e legumes frescos" loading="eager" onload="this.classList.add('loaded')" onerror="this.style.display='none';this.classList.add('loaded')" />
+                <span class="plate-line-h" aria-hidden="true"></span>
+                <span class="plate-line-v" aria-hidden="true"></span>
+              </div>
+              <span class="plate-tag tag-veg">½ vegetais</span>
+              <span class="plate-tag tag-prot">¼ proteína</span>
+              <span class="plate-tag tag-carb">¼ carboidrato integral</span>
             </div>
-            <div class="legenda-prato">
-              <div><b>½ prato</b><span>Vegetais e verduras — vitaminas e saciedade</span></div>
-              <div><b>¼ prato</b><span>Proteína — constrói e repara</span></div>
-              <div><b>¼ prato</b><span>Carboidrato integral — energia do dia</span></div>
-            </div>
-            <p class="hero-nota">Proteína constrói · Carboidrato dá energia · Gorduras boas equilibram</p>
+            <figcaption class="plate-nota">Referência para almoço ou jantar. É um ponto de partida, não uma regra rígida.</figcaption>
           </figure>
         </div>
 
         <div class="container">
-          <div class="stats">
-            <div class="stat"><b>6 <em>conceitos</em></b><span>proteína, carboidrato, gordura, fibra, vitaminas e água — sem jargão</span></div>
-            <div class="stat"><b>14 <em>pratos</em></b><span>com fotos reais — do PF brasileiro ao bowl estilo Sweetgreen</span></div>
-            <div class="stat"><b>9 <em>bebidas</em></b><span>água aromatizada, sucos, chás, café — e o custo do refrigerante</span></div>
-            <div class="stat"><b>5 <em>passos</em></b><span>monte seu prato e veja calorias e macros na hora</span></div>
-          </div>
+          <dl class="numeros">
+            <div><dt>6</dt><dd>conceitos explicados sem jargão</dd></div>
+            <div><dt>18</dt><dd>frutas com calorias e nutrientes</dd></div>
+            <div><dt>14</dt><dd>pratos com foto para inspirar</dd></div>
+            <div><dt>9</dt><dd>bebidas comparadas, com açúcar e cafeína</dd></div>
+          </dl>
 
-          <h2 class="secao-titulo">Como funciona — em 3 passos</h2>
-          <div class="grid-3">
-            <article class="card dica"><div class="passo-num">1</div><h3>Aprenda o básico</h3><p>O que cada nutriente faz no seu corpo, onde encontrar e como equilibrar — em linguagem simples.</p></article>
-            <article class="card dica"><div class="passo-num red">2</div><h3>Escolha pelo seu gosto</h3><p>Filtre 12 pratos por cozinha, tempo e restrições (vegetariano, sem glúten…) e favorite os seus.</p></article>
-            <article class="card dica"><div class="passo-num">3</div><h3>Monte o seu prato</h3><p>Combine base + proteína + vegetais + gordura boa + sabor e veja os macros. Salve para repetir.</p></article>
-          </div>
+          <h2 class="secao-titulo">Como funciona</h2>
+          <ol class="passos">
+            <li><b class="n">1</b><h3>Aprenda o básico</h3><p>O que cada nutriente faz no corpo, onde encontrar e como equilibrar, em linguagem simples.</p></li>
+            <li><b class="n">2</b><h3>Escolha pelo seu gosto</h3><p>Filtre pratos por cozinha, tempo e restrições, como vegetariano ou sem glúten, e salve os favoritos.</p></li>
+            <li><b class="n">3</b><h3>Monte o seu prato</h3><p>Combine base, proteína, vegetais, gordura boa e sabor, e veja os macros somados na hora.</p></li>
+          </ol>
 
           <h2 class="secao-titulo">Comece aprendendo — 2 minutos</h2>
           <p class="muted">Os três conceitos que mudam tudo na hora de montar um prato:</p>
           <div class="grid-3" id="conceitos-destaque" aria-busy="true"><div class="card skel-card" aria-hidden="true"><div class="skel skel-line w50"></div><div class="skel skel-line w90"></div><div class="skel skel-line w70"></div></div><div class="card skel-card" aria-hidden="true"><div class="skel skel-line w50"></div><div class="skel skel-line w90"></div><div class="skel skel-line w70"></div></div><div class="card skel-card" aria-hidden="true"><div class="skel skel-line w50"></div><div class="skel skel-line w90"></div><div class="skel skel-line w70"></div></div></div>
-          <p style="margin-top:14px"><a class="btn btn-navy btn-sm" href="#aprender">Ver os 6 conceitos →</a></p>
+          <p style="margin-top:14px"><a class="btn btn-navy btn-sm" href="#aprender">Ver os 6 conceitos</a></p>
 
           <h2 class="secao-titulo">Pratos em destaque para o seu gosto</h2>
           <p class="muted">Brasileiro caseiro, mediterrâneo leve, asiático umami… escolha por onde vai a sua fome hoje.</p>
           <div class="grid-3" id="pratos-destaque" aria-busy="true"><article class="card prato-card skel-card" aria-hidden="true"><div class="skel skel-img"></div><div class="prato-corpo"><div class="skel skel-line w70"></div><div class="skel skel-line w50"></div><div class="skel skel-line w90"></div></div></article><article class="card prato-card skel-card" aria-hidden="true"><div class="skel skel-img"></div><div class="prato-corpo"><div class="skel skel-line w70"></div><div class="skel skel-line w50"></div><div class="skel skel-line w90"></div></div></article><article class="card prato-card skel-card" aria-hidden="true"><div class="skel skel-img"></div><div class="prato-corpo"><div class="skel skel-line w70"></div><div class="skel skel-line w50"></div><div class="skel skel-line w90"></div></div></article></div>
-          <p style="margin-top:14px"><a class="btn btn-primary btn-sm" href="#pratos">Explorar todos os pratos →</a></p>
+          <p style="margin-top:14px"><a class="btn btn-primary btn-sm" href="#pratos">Explorar todos os pratos</a></p>
 
           <h2 class="secao-titulo">E para acompanhar? As bebidas</h2>
           <p class="muted">Água aromatizada, suco verde, chá de hibisco… e o custo escondido do refrigerante, com fotos reais e comparação de açúcar e calorias.</p>
           <div class="grid-3" id="bebidas-destaque" aria-busy="true"><article class="card bebida-card skel-card" aria-hidden="true"><div class="skel skel-img"></div><div class="bebida-corpo"><div class="skel skel-line w70"></div><div class="skel skel-line w90"></div><div class="skel skel-line w60"></div></div></article><article class="card bebida-card skel-card" aria-hidden="true"><div class="skel skel-img"></div><div class="bebida-corpo"><div class="skel skel-line w70"></div><div class="skel skel-line w90"></div><div class="skel skel-line w60"></div></div></article><article class="card bebida-card skel-card" aria-hidden="true"><div class="skel skel-img"></div><div class="bebida-corpo"><div class="skel skel-line w70"></div><div class="skel skel-line w90"></div><div class="skel skel-line w60"></div></div></article></div>
-          <p style="margin-top:14px"><a class="btn btn-navy btn-sm" href="#bebidas">Ver todas as bebidas →</a></p>
+          <p style="margin-top:14px"><a class="btn btn-navy btn-sm" href="#bebidas">Ver todas as bebidas</a></p>
+
+          <h2 class="secao-titulo">Frutas: compare e veja o que cada porção custa</h2>
+          <p class="muted">Morango tem 32 kcal/100 g; banana, 89; abacate, 160 — mas a porção muda tudo. Escolha uma fruta, arraste os gramas você mesmo e veja calorias, fibra, açúcar, índice glicêmico e micronutrientes na hora.</p>
+          <div class="grid-4" id="frutas-destaque" aria-busy="true"></div>
+          <p style="margin-top:14px"><a class="btn btn-primary btn-sm" href="#frutas">Explorar as 18 frutas</a></p>
         </div>
 
         <div class="faixa-quote">
@@ -129,7 +141,7 @@
           <div class="cta-final">
             <h2>Pronto para montar o seu prato?</h2>
             <p>Leva menos de 1 minuto: escolha sua base, sua proteína e seu toque de sabor — e veja os macros na hora.</p>
-            <a class="btn btn-primary" href="#pratos">Começar agora →</a>
+            <a class="btn btn-primary" href="#pratos">Começar agora</a>
           </div>
         </div>
       </section>
@@ -159,7 +171,7 @@
           </div>
           <p class="aviso" style="margin-top:16px">Conteúdo informativo e educativo. As proporções são uma referência geral — necessidades variam por idade, saúde, rotina e objetivo. Para um plano individual, procure um nutricionista.</p>
           <div class="acoes">
-            <a class="btn btn-primary" href="#pratos">Aplicar no meu prato →</a>
+            <a class="btn btn-primary" href="#pratos">Aplicar no meu prato</a>
             <a class="btn btn-outline" href="#calculadora">Calcular meu IMC</a>
           </div>
         </div>
@@ -169,7 +181,7 @@
       <section id="pratos" class="view">
         <div class="container">
           <p class="migalhas">Início / Meu prato</p>
-          <h1 class="titulo-pagina">Pratos do <span class="destaque-red">seu jeito</span></h1>
+          <h1 class="titulo-pagina">Pratos do seu jeito</h1>
           <p class="muted" style="max-width:68ch">Explore pratos prontos pelo seu gosto culinário — cozinha, sabor, tempo e restrições — favorite os que amar e, no fim, <strong>monte o seu</strong> combinando os 5 grupos. <strong>Depois de calcular o IMC, os pratos são reordenados conforme a sua faixa.</strong></p>
           <div id="imc-banner-pratos" style="margin-top:14px"></div>
 
@@ -218,7 +230,7 @@
       <section id="bebidas" class="view">
         <div class="container">
           <p class="migalhas">Início / Bebidas</p>
-          <h1 class="titulo-pagina">Bebidas: <span class="destaque-red">o que realmente hidrata</span></h1>
+          <h1 class="titulo-pagina">Bebidas: o que realmente hidrata</h1>
           <p class="muted" style="max-width:70ch">Nem toda bebida refrescante é sua amiga no dia a dia. A regra de ouro do Conselho Federal de Nutricionistas (CFN): <strong>sucos, água de coco ou bebidas gaseificadas não substituem a água pura</strong>. Abaixo, 9 bebidas com foto real, calorias, açúcar e cafeína comparados — para você escolher sabendo o custo de cada gole.</p>
 
           <div id="imc-banner-bebidas" style="margin-top:14px"></div>
@@ -245,14 +257,69 @@
 
           <h2 class="secao-titulo">3 trocas inteligentes para essa semana</h2>
           <div class="grid-3">
-            <article class="card dica"><h3>Refrigerante → água aromatizada</h3><p>Gás + limão + hortelã entrega a refrescância sem as ≈37 g de açúcar da lata.</p></article>
-            <article class="card dica"><h3>Suco com açúcar → fruta + água</h3><p>Coma a laranja (fibra, saciedade) e beba água: mesma vitamina, menos pico de açúcar.</p></article>
-            <article class="card dica"><h3>Café da tarde → chá de hibisco gelado</h3><p>0 kcal e sem cafeína: refresca e não atrapalha o sono como o café depois das 16h.</p></article>
+            <article class="card dica"><h3>Refrigerante água aromatizada</h3><p>Gás + limão + hortelã entrega a refrescância sem as ≈37 g de açúcar da lata.</p></article>
+            <article class="card dica"><h3>Suco com açúcar fruta + água</h3><p>Coma a laranja (fibra, saciedade) e beba água: mesma vitamina, menos pico de açúcar.</p></article>
+            <article class="card dica"><h3>Café da tarde chá de hibisco gelado</h3><p>0 kcal e sem cafeína: refresca e não atrapalha o sono como o café depois das 16h.</p></article>
           </div>
           <p class="aviso" style="margin-top:16px">Valores aproximados, por porção, para aprendizado e comparação. Cafeína, açúcar e chás podem não combinar com gestação, pressão arterial, ansiedade/sono ou medicamentos — nesse caso, converse com um médico ou nutricionista. Bebidas alcoólicas não fazem parte das recomendações deste site.</p>
           <div class="acoes">
-            <a class="btn btn-primary" href="#pratos">Escolher um prato para acompanhar →</a>
+            <a class="btn btn-primary" href="#pratos">Escolher um prato para acompanhar</a>
             <a class="btn btn-outline" href="#aprender">Rever o conceito de água</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- FRUTAS -->
+      <section id="frutas" class="view">
+        <div class="container">
+          <p class="migalhas">Início / Frutas</p>
+          <h1 class="titulo-pagina">Frutas: escolha com informação</h1>
+          <p class="muted" style="max-width:72ch"> Toque em uma fruta, ajuste a porção em gramas com o controle — ou digite o peso real — e veja calorias, proteína, carboidrato, gordura, fibra, açúcar natural, índice e carga glicêmica, além de vitamina C, potássio, folato e a safra brasileira. Valores aproximados por 100 g (tabelas TBCA/USDA), para você comparar e escolher melhor.</p>
+
+          <div class="frutas-layout">
+            <div class="card frutas-picker">
+              <div class="filtros frutas-filtros" style="margin-top:0;border:0;padding:0">
+                <div class="filtros-grid frutas-filtros-grid">
+                  <label><span>Buscar fruta ou benefício</span><input class="busca" id="fruta-busca" type="search" placeholder="Ex.: vitamina C, fibra, morango…" /></label>
+                  <label><span>Ordenar por</span>
+                    <select id="fruta-ordem">
+                      <option value="nome">Nome (A–Z)</option>
+                      <option value="kcal-asc">Menos calorias / 100 g</option>
+                      <option value="kcal-desc">Mais calorias / 100 g</option>
+                      <option value="fibra">Mais fibra</option>
+                      <option value="vitc">Mais vitamina C</option>
+                    </select>
+                  </label>
+                </div>
+                <div class="chips-restricao" id="fruta-categorias" aria-label="Categorias de frutas"></div>
+                <p class="pequeno muted" id="frutas-contagem" style="margin:.7rem 0 0"></p>
+              </div>
+              <div class="fruta-grid" id="frutas-grid" aria-busy="true">
+                <div class="card skel-card" aria-hidden="true"><div class="skel skel-line w70"></div><div class="skel skel-line w50"></div><div class="skel skel-line w90"></div></div>
+                <div class="card skel-card" aria-hidden="true"><div class="skel skel-line w70"></div><div class="skel skel-line w50"></div><div class="skel skel-line w90"></div></div>
+              </div>
+              <p class="nota" style="margin-top:12px">Dica: toque no ♥ em uma fruta para salvá-la nos favoritos — ela fica a um toque na próxima visita, neste navegador.</p>
+            </div>
+            <div id="fruta-detalhe" aria-busy="true" aria-live="polite">
+              <article class="card skel-card" aria-hidden="true"><div class="skel skel-line w40"></div><div class="skel skel-line w70" style="height:26px"></div><div class="skel skel-line"></div><div class="skel skel-line w90"></div></article>
+            </div>
+          </div>
+
+          <h2 class="secao-titulo">Ranking de calorias por 100 g</h2>
+          <p class="muted">Do mais leve ao mais calórico. Toque em qualquer linha para abrir a fruta na calculadora acima — repare que a porção habitual pode inverter a impressão: uma fatia de melancia de 280 g tem calorias parecidas com 1 banana.</p>
+          <div class="card fruta-ranking-card"><div id="fruta-ranking"></div></div>
+
+          <h2 class="secao-titulo">Fruta inteira x suco: a diferença que importa</h2>
+          <div class="grid-3">
+            <article class="card dica"><h3>Coma a fruta, não só o suco</h3><p>A fruta inteira traz fibra e saciedade; o suco concentra 3–4 frutas em um copo, sem o bagaço. Um copo de laranja (≈90 kcal) vira 1 laranja comida (≈60 kcal) com o dobro da saciedade.</p></article>
+            <article class="card dica"><h3>Porção é o 'freio' natural</h3><p>Não é a fruta que 'engorda' ou 'emagrece': é a quantidade e o contexto. 1 banana no café da manhã é diferente de uma penca de bananas no lanche — ajuste os gramas aqui e veja a conta.</p></article>
+            <article class="card dica"><h3>Diabetes e glicemia</h3><p>Índice glicêmico (IG) baixo não libera exagero, e IG alto com muita água (melancia) pode ter carga glicêmica baixa. Quem tem diabetes deve combinar fruta com fibra/proteína e seguir a orientação do seu profissional.</p></article>
+          </div>
+          <p class="aviso" style="margin-top:16px">Conteúdo educativo. Valores aproximados para aprendizado e comparação — variam por variedade, maturação e preparo. Quem tem diabetes, doença renal (atenção ao potássio de algumas frutas), alergias ou usa medicamentos deve conversar com médico/nutricionista antes de mudar a rotina.</p>
+          <div class="acoes">
+            <a class="btn btn-primary" href="#pratos">Usar no meu prato</a>
+            <a class="btn btn-outline" href="#bebidas">Ver sucos e bebidas comparadas</a>
+            <a class="btn btn-texto" href="#calculadora">Calcular meu IMC</a>
           </div>
         </div>
       </section>
@@ -386,6 +453,7 @@
         <div>
           <h4>Aprenda</h4>
           <a href="#aprender">Proteína e carboidrato</a>
+          <a href="#frutas">Frutas, calorias e nutrientes</a>
           <a href="#aprender">Gorduras e fibras</a>
           <a href="#aprender">Vitaminas, minerais e água</a>
           <a href="#boas-praticas">Boas práticas</a>
@@ -413,6 +481,19 @@
 
     <dialog id="prato-dialog" aria-labelledby="dialog-titulo">
       <div class="dialog-corpo" id="prato-dialog-conteudo"></div>
+    </dialog>
+
+    <dialog id="apagar-dialog" aria-labelledby="apagar-titulo">
+      <form id="form-apagar" class="dialog-corpo" novalidate>
+        <h2 id="apagar-titulo">Apagar sua conta?</h2>
+        <p class="muted">Isso remove seu cadastro, seu histórico de IMC e a sessão <strong>neste navegador</strong>. Não dá para desfazer.</p>
+        <label>Confirme sua senha<input id="apagar-senha" type="password" autocomplete="current-password" required /></label>
+        <p id="erro-apagar" class="msg erro" role="alert" hidden></p>
+        <div class="acoes">
+          <button class="btn btn-outline" type="button" id="apagar-cancelar">Cancelar</button>
+          <button class="btn btn-primary" type="submit">Apagar minha conta</button>
+        </div>
+      </form>
     </dialog>
 
     <script src="js/data.js"></script>
