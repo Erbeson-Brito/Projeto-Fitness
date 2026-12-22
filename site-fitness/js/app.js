@@ -78,7 +78,21 @@
       if (TOPICOS[Number(sub)]) { renderTema(Number(sub)); rota = "tema"; }
       else rota = "boas-praticas";
     }
-    if (!VIEWS.includes(rota)) rota = "inicio";
+    if (!VIEWS.includes(rota)) {
+      // Âncora interna (ex.: #montador-titulo): não volta para a home.
+      const alvo = document.getElementById(rota);
+      if (alvo) {
+        const viewAlvo = alvo.closest(".view");
+        if (viewAlvo) {
+          $$(".view").forEach((v) => v.classList.toggle("active", v === viewAlvo));
+          $$(".menu a").forEach((a) => a.classList.toggle("ativo", a.getAttribute("href") === "#" + viewAlvo.id));
+        }
+        const reduzir = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        alvo.scrollIntoView({ behavior: reduzir ? "auto" : "smooth", block: "start" });
+        return;
+      }
+      rota = "inicio";
+    }
     if (PROTEGIDAS.includes(rota) && !usuarioAtual()) {
       mostrarAviso("Entre na sua conta para ver o histórico.");
       rota = "entrar";
@@ -301,7 +315,11 @@
 
   // ---------- login / cadastro (protótipo local) ----------
   function trocarAba(aba) {
-    $$(".tab").forEach((t) => t.classList.toggle("ativo", t.dataset.aba === aba));
+    $$(".tab").forEach((t) => {
+      const ativo = t.dataset.aba === aba;
+      t.classList.toggle("ativo", ativo);
+      t.setAttribute("aria-pressed", String(ativo));
+    });
     $("#form-entrar").hidden = aba !== "entrar";
     $("#form-cadastrar").hidden = aba !== "cadastrar";
     $("#msg-auth").hidden = true;
@@ -723,12 +741,15 @@
       const n = document.getElementById(id);
       if (n) n.addEventListener("input", aplicarFiltros);
     });
-    $$("#filtro-restricoes .chip-check").forEach((b) => b.addEventListener("click", () => { b.classList.toggle("ativo"); aplicarFiltros(); }));
+    $$("#filtro-restricoes .chip-check").forEach((b) => b.addEventListener("click", () => {
+      b.setAttribute("aria-pressed", String(b.classList.toggle("ativo")));
+      aplicarFiltros();
+    }));
     const limpar = $("#limpar-filtros");
     if (limpar) limpar.addEventListener("click", () => {
       const b = $("#filtro-busca"); if (b) b.value = "";
       const c = $("#filtro-cozinha"); if (c) c.value = "";
-      const t = $("#filtro-tempo"); if (t) t.value = "0"; $$("#filtro-restricoes .chip-check").forEach((x) => x.classList.remove("ativo")); aplicarFiltros();
+      const t = $("#filtro-tempo"); if (t) t.value = "0"; $$("#filtro-restricoes .chip-check").forEach((x) => { x.classList.remove("ativo"); x.setAttribute("aria-pressed", "false"); }); aplicarFiltros();
     });
     montadorDefaults(); renderMontador(); atualizarResumo(); renderMeusPratos(); aplicarFiltros();
     const salvar = $("#salvar-meu-prato");
@@ -763,6 +784,29 @@
     fadeInImg(card.querySelector("img"));
     return card;
   }
+  // veredito curto da tabela: 1ª frase do resumo (máx. ~90 caracteres) ou o tipo
+  function vereditoBebida(b) {
+    const resumo = String(b.resumo || "").trim();
+    if (!resumo || resumo.length < 40) return b.tipo;
+    let frase = resumo.split(". ")[0].trim();
+    if (!/[.!?]$/.test(frase)) frase += ".";
+    if (frase.length > 90) frase = frase.slice(0, 89).trimEnd() + "…";
+    return frase;
+  }
+  function montarTabelaBebidas() {
+    const corpo = document.getElementById("tabela-bebidas-corpo");
+    if (!corpo || typeof BEBIDAS === "undefined") return;
+    corpo.textContent = "";
+    BEBIDAS.forEach((b) => {
+      const tr = document.createElement("tr");
+      [b.nome, b.porcao, b.kcal, b.acucar, b.cafeina, vereditoBebida(b)].forEach((valor) => {
+        const td = document.createElement("td");
+        td.textContent = valor;
+        tr.appendChild(td);
+      });
+      corpo.appendChild(tr);
+    });
+  }
   function montarBebidas() {
     if (typeof BEBIDAS === "undefined") return;
     const info = ultimoIMCInfo(); const chave = info ? info.chave : null;
@@ -778,6 +822,7 @@
       destaques.forEach((b) => dest.append(cardBebida(b, recomendadoBebida(b, chave))));
     }
     liberarSkel("bebidas-grid"); liberarSkel("bebidas-destaque");
+    montarTabelaBebidas();
   }
 
   // ---------- referências ----------
@@ -840,18 +885,30 @@
   function cardFruta(f) {
     const fav = getFrutaFavs().includes(f.id);
     const sel = f.id === frutaSelId;
-    const btn = el("button", { class: "fruta-card" + (sel ? " ativo" : ""), type: "button", "aria-pressed": String(sel) }, [
+    const selBtn = el("button", { class: "fruta-card-sel", type: "button", "aria-pressed": String(sel) }, [
       el("img", { class: "fruta-foto", src: f.foto, alt: "Foto de " + f.nome.toLowerCase(), loading: "lazy" }),
       el("span", { class: "fruta-card-corpo" }, [
         el("span", { class: "fruta-card-nome" }, [f.nome]),
         el("span", { class: "fruta-card-kcal" }, [f.kcal + " kcal", el("small", null, [" / 100 g"])]),
         el("span", { class: "fruta-card-cat" }, [f.categorias.map(nomeCategoriaFruta).join(" · ")])
-      ]),
-      el("span", { class: "fruta-card-fav" + (fav ? " on" : ""), "aria-hidden": "true" }, [fav ? "♥" : "♡"])
+      ])
     ]);
-    btn.addEventListener("click", () => selecionarFruta(f.id, true));
-    fadeInImg(btn.querySelector("img"));
-    return btn;
+    selBtn.addEventListener("click", () => selecionarFruta(f.id, true));
+    fadeInImg(selBtn.querySelector("img"));
+    const favBtn = el("button", {
+      class: "fruta-card-fav" + (fav ? " on" : ""),
+      type: "button",
+      "aria-pressed": String(fav),
+      "data-fid": f.id,
+      "aria-label": (fav ? "Remover " : "Salvar ") + f.nome + (fav ? " dos favoritos" : " nos favoritos")
+    }, [fav ? "♥" : "♡"]);
+    favBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      toggleFrutaFav(f.id);
+      const novo = document.querySelector('.fruta-card-fav[data-fid="' + f.id + '"]');
+      if (novo) novo.focus();
+    });
+    return el("article", { class: "fruta-card" + (sel ? " ativo" : "") }, [selBtn, favBtn]);
   }
   function renderFrutasGrid() {
     const grid = $("#frutas-grid"); if (!grid) return;
@@ -867,7 +924,11 @@
     }
     const cont = $("#frutas-contagem");
     if (cont) cont.textContent = listaFr.length + " de " + frutasDisponiveis().length + " frutas" + (getFrutaFavs().length ? " · ♥ " + getFrutaFavs().length + " favorita(s)" : "");
-    $$("#fruta-categorias .chip-check").forEach((b) => b.classList.toggle("ativo", b.dataset.c === frutaCategoria));
+    $$("#fruta-categorias .chip-check").forEach((b) => {
+      const ativo = b.dataset.c === frutaCategoria;
+      b.classList.toggle("ativo", ativo);
+      b.setAttribute("aria-pressed", String(ativo));
+    });
   }
   function selecionarFruta(id, rolar) {
     const f = frutasDisponiveis().find((x) => x.id === id); if (!f) return;
@@ -1060,7 +1121,7 @@
     const cats = $("#fruta-categorias");
     if (cats && !cats.children.length) {
       const mk = (id, nome) => {
-        const b = el("button", { class: "chip-check" + (id === frutaCategoria ? " ativo" : ""), type: "button", "data-c": id }, [nome]);
+        const b = el("button", { class: "chip-check" + (id === frutaCategoria ? " ativo" : ""), type: "button", "data-c": id, "aria-pressed": String(id === frutaCategoria) }, [nome]);
         b.addEventListener("click", () => { frutaCategoria = id; renderFrutasGrid(); });
         return b;
       };
@@ -1078,7 +1139,7 @@
   }
 
   // ---------- inicialização ----------
-  document.addEventListener("DOMContentLoaded", () => {
+  function iniciarApp() {
     montarConteudoEstatico();
     montarConceitos();
     montarFrutas();
@@ -1148,5 +1209,22 @@
     window.addEventListener("hashchange", () => mostrar(location.hash.replace("#", "") || "inicio"));
     atualizarCabecalho();
     mostrar(location.hash.replace("#", "") || "inicio");
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    try {
+      iniciarApp();
+    } catch (erro) {
+      // libera os esqueletos de todas as grades conhecidas para não deixar a página "carregando"
+      [
+        "conceitos-grid", "conceitos-destaque", "conceito-detalhe",
+        "pratos-grid", "pratos-destaque", "montador-grupos",
+        "bebidas-grid", "bebidas-destaque", "referencias-grid",
+        "frutas-grid", "fruta-detalhe"
+      ].forEach(liberarSkel);
+      const boxErro = document.getElementById("erro-init");
+      if (boxErro) boxErro.hidden = false;
+      console.error(erro);
+    }
   });
 })();
