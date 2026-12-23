@@ -469,7 +469,13 @@
   function renderConceitoDetalhe() {
     const box = $("#conceito-detalhe"); if (!box || typeof CONCEITOS === "undefined") return;
     const c = CONCEITOS[conceitoAtual] || CONCEITOS[0];
-    $$("#conceitos-nav .chip-btn").forEach((b, i) => b.classList.toggle("ativo", i === conceitoAtual));
+    const status = $("#conceito-status");
+    if (status) status.textContent = "Conceito selecionado: " + c.nome;
+    $$("#conceitos-nav .chip-btn").forEach((b, i) => {
+      const ativo = i === conceitoAtual;
+      b.classList.toggle("ativo", ativo);
+      b.setAttribute("aria-pressed", String(ativo));
+    });
     box.innerHTML = "";
     box.append(el("article", { class: "card conceito-detalhe" }, [
       el("div", { class: "conceito-principal" }, [
@@ -504,7 +510,7 @@
     if (nav) {
       nav.innerHTML = "";
       CONCEITOS.forEach((c, i) => {
-        const b = el("button", { class: "chip-btn" + (i === conceitoAtual ? " ativo" : ""), type: "button", role: "tab" }, [c.nome]);
+        const b = el("button", { class: "chip-btn" + (i === conceitoAtual ? " ativo" : ""), type: "button", "aria-pressed": String(i === conceitoAtual) }, [c.nome]);
         b.addEventListener("click", () => { conceitoAtual = i; renderConceitoDetalhe(); });
         nav.append(b);
       });
@@ -688,13 +694,20 @@
     const box = $("#montador-grupos"); if (!box || typeof MONTE_GRUPOS === "undefined") return;
     box.innerHTML = "";
     MONTE_GRUPOS.forEach((grupo, gi) => {
-      const ops = el("div", { class: "opcoes" });
+      const ops = el("div", { class: "opcoes", role: "group", "aria-label": grupo.titulo });
       grupo.opcoes.forEach((op, oi) => {
-        const b = el("button", { class: "opcao" + (montadorEscolha[grupo.id] === oi ? " ativo" : ""), type: "button" }, [
+        const b = el("button", { class: "opcao" + (montadorEscolha[grupo.id] === oi ? " ativo" : ""), type: "button", "aria-pressed": String(montadorEscolha[grupo.id] === oi) }, [
           op.nome,
           el("small", null, [op.kcal ? op.kcal + " kcal · P" + op.p + " C" + op.c + " G" + op.g : "sem calorias"])
         ]);
-        b.addEventListener("click", () => { montadorEscolha[grupo.id] = oi; renderMontador(); atualizarResumo(); });
+        b.addEventListener("click", () => {
+          montadorEscolha[grupo.id] = oi;
+          ops.querySelectorAll(".opcao").forEach((btn, bi) => {
+            btn.classList.toggle("ativo", bi === oi);
+            btn.setAttribute("aria-pressed", String(bi === oi));
+          });
+          atualizarResumo();
+        });
         ops.append(b);
       });
       box.append(el("div", { class: "grupo-monte" }, [
@@ -940,6 +953,14 @@
       if (d && window.innerWidth <= 960) d.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }
+  let ultimoAnuncioFruta = "";
+  function anunciarFruta(f, fat) {
+    const box = $("#fruta-resumo-vivo"); if (!box) return;
+    const texto = frutaGramas + " g de " + f.nome.toLowerCase() + ": " + Math.round(f.kcal * fat) + " kcal, fibra " + limparNum(f.fibra * fat) + " g.";
+    if (texto === ultimoAnuncioFruta) return;
+    ultimoAnuncioFruta = texto;
+    box.textContent = texto;
+  }
   function atualizarNumerosFruta() {
     const box = $("#fruta-detalhe"); if (!box) return;
     const f = frutaAtual(); if (!f) return;
@@ -974,6 +995,7 @@
       if (bEl) bEl.textContent = limparNum(d[0]) + " " + d[2] + " (" + Math.round(d[0] / d[1] * 100) + "% VD)";
       if (iEl) iEl.style.width = Math.min(100, Math.round(d[0] / d[1] * 100)) + "%";
     });
+    anunciarFruta(f, fat);
   }
   function renderFrutaDetalhe() {
     const box = $("#fruta-detalhe"); if (!box) return;
@@ -1078,6 +1100,7 @@
         el("a", { class: "btn btn-outline btn-sm", href: "#bebidas" }, ["Comparar com bebidas →"])
       ])
     ]));
+    anunciarFruta(f, fat);
     fadeInImg(box.querySelector("img"));
   }
   function renderFrutaRanking() {
@@ -1195,13 +1218,34 @@
     $$(".tab").forEach((t) => t.addEventListener("click", () => trocarAba(t.dataset.aba)));
     const menuBtn = $("#menuBtn"), menuNav = $("#menuPrincipal");
     if (menuBtn && menuNav) {
-      menuBtn.addEventListener("click", () => {
-        const aberta = menuNav.classList.toggle("open");
-        menuBtn.setAttribute("aria-expanded", String(aberta));
+      const menuAberto = () => menuNav.classList.contains("open");
+      const definirMenu = (aberto) => {
+        menuNav.classList.toggle("open", aberto);
+        menuBtn.setAttribute("aria-expanded", String(aberto));
+        menuBtn.setAttribute("aria-label", aberto ? "Fechar menu" : "Abrir menu");
+        menuBtn.textContent = aberto ? "✕" : "☰";
+      };
+      const fecharMenu = (devolverFoco) => {
+        if (!menuAberto()) return;
+        definirMenu(false);
+        if (devolverFoco) menuBtn.focus();
+      };
+      menuBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        if (menuAberto()) { fecharMenu(true); return; }
+        definirMenu(true);
+        const primeiro = Array.from(menuNav.querySelectorAll("a")).find((a) => !a.hidden);
+        if (primeiro) primeiro.focus();
       });
-      menuNav.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => {
-        menuNav.classList.remove("open"); menuBtn.setAttribute("aria-expanded", "false");
-      }));
+      menuNav.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => fecharMenu(false)));
+      document.addEventListener("keydown", (ev) => {
+        if (ev.key === "Escape" && menuAberto()) fecharMenu(true);
+      });
+      document.addEventListener("click", (ev) => {
+        if (!menuAberto()) return;
+        if (menuNav.contains(ev.target) || menuBtn.contains(ev.target)) return;
+        fecharMenu(false);
+      });
     }
     $("#limpar-historico").addEventListener("click", () => {
       if (confirm("Apagar todo o seu histórico?")) { setHistorico([]); renderHistorico(); renderUltimoIMC(); }
