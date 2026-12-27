@@ -1,1274 +1,780 @@
+/* HealthMeta — interface, rotas, IMC, montador e conta local.
+   Os dados vêm de js/data.js. Nada é enviado para servidor. */
 (function () {
   "use strict";
 
-  // ---------- armazenamento local (sem banco de dados) ----------
-  // Usado só neste navegador. Sem login, nada é salvo.
-  const store = {
-    get(key, fallback) {
-      try { const v = localStorage.getItem(key); return v === null ? fallback : JSON.parse(v); }
-      catch (e) { return fallback; }
-    },
-    set(key, value) {
-      try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* armazenamento indisponível */ }
-    },
-    remove(key) {
-      try { localStorage.removeItem(key); } catch (e) { /* ignora */ }
-    }
+  /* ---------- utilidades ---------- */
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const KEYS = {
+    session: "healthmeta_session",
+    users: "healthmeta_users",
+    imc: "healthmeta_ultimo_imc",
+    favFrutas: "healthmeta_fav_frutas",
+    favPratos: "healthmeta_fav_pratos",
+    meusPratos: "healthmeta_meus_pratos",
+    hist: "healthmeta_hist_"
   };
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* armazenamento indisponível */ } },
+    del(k) { try { localStorage.removeItem(k); } catch (e) { /* ignora */ } }
+  };
+  const norm = (s) => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const fmt = (n, d = 0) => Number(n).toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const hoje = () => new Date().toLocaleDateString("pt-BR");
 
-  const $ = (sel) => document.querySelector(sel);
-  const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+  /* cria elementos com segurança (texto sempre via textContent) */
+  function h(tag, props, ...kids) {
+    const node = document.createElement(tag);
+    if (props) {
+      for (const [k, v] of Object.entries(props)) {
+        if (v == null || v === false) continue;
+        if (k === "class") node.className = v;
+        else if (k === "text") node.textContent = v;
+        else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2), v);
+        else node.setAttribute(k, v === true ? "" : String(v));
+      }
+    }
+    kids.flat().forEach((c) => {
+      if (c == null || c === false) return;
+      node.append(c instanceof Node ? c : document.createTextNode(String(c)));
+    });
+    return node;
+  }
+  const fadeIn = (e) => e.target.classList.add("loaded");
+  const hideImg = (e) => { e.target.style.visibility = "hidden"; };
 
-  // ---------- sessão ----------
-  function usuarioAtual() {
-    const email = store.get("healthmeta_session", null);
-    if (!email) return null;
-    const users = store.get("healthmeta_users", {});
-    return users[email] ? { email, nome: users[email].nome } : null;
-  }
-  function historicoKey(email) { return "healthmeta_hist_" + email; }
-  function getHistorico() {
-    const u = usuarioAtual();
-    return u ? store.get(historicoKey(u.email), []) : [];
-  }
-  function setHistorico(lista) {
-    const u = usuarioAtual();
-    if (u) store.set(historicoKey(u.email), lista);
-  }
-
-  // ---------- utilidades ----------
+  /* ---------- IMC e faixas ---------- */
   function classificar(imc) {
     if (imc < 18.5) return "abaixo";
     if (imc < 25) return "normal";
     if (imc < 30) return "sobrepeso";
     return "obesidade";
   }
-  function fmt(n, casas) {
-    return Number(n).toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas });
-  }
-  function dataHoje() {
-    return new Date().toLocaleDateString("pt-BR");
-  }
-  function el(tag, attrs, children) {
-    const node = document.createElement(tag);
-    if (attrs) Object.entries(attrs).forEach(([k, v]) => {
-      if (k === "class") node.className = v; else node.setAttribute(k, v);
-    });
-    (children || []).forEach((c) => {
-      node.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
-    });
-    return node;
-  }
-  function lista(items) {
-    return el("ul", { class: "lista" }, items.map((t) => el("li", null, [t])));
-  }
-
-  // ---------- rotas ----------
-  const VIEWS = ["inicio", "aprender", "frutas", "pratos", "bebidas", "calculadora", "boas-praticas", "tema", "treinos", "entrar", "historico"];
-  const IMAGENS_TEMA = ["alimentacao", "atividade", "treinos-casa", "academia", "hidratacao", "descanso"];
-  const PROTEGIDAS = ["historico"];
-
-  function mostrar(rota) {
-    const [base, sub] = String(rota).split("/");
-    if (base === "frutas") {
-      if (sub && typeof FRUTAS !== "undefined" && FRUTAS.some((f) => f.id === sub)) { selecionarFruta(sub, false); }
-      rota = "frutas";
-    }
-    if (base === "tema") {
-      if (TOPICOS[Number(sub)]) { renderTema(Number(sub)); rota = "tema"; }
-      else rota = "boas-praticas";
-    }
-    if (!VIEWS.includes(rota)) {
-      // Âncora interna (ex.: #montador-titulo): não volta para a home.
-      const alvo = document.getElementById(rota);
-      if (alvo) {
-        const viewAlvo = alvo.closest(".view");
-        if (viewAlvo) {
-          $$(".view").forEach((v) => v.classList.toggle("active", v === viewAlvo));
-          $$(".menu a").forEach((a) => a.classList.toggle("ativo", a.getAttribute("href") === "#" + viewAlvo.id));
-        }
-        const reduzir = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        alvo.scrollIntoView({ behavior: reduzir ? "auto" : "smooth", block: "start" });
-        return;
-      }
-      rota = "inicio";
-    }
-    if (PROTEGIDAS.includes(rota) && !usuarioAtual()) {
-      mostrarAviso("Entre na sua conta para ver o histórico.");
-      rota = "entrar";
-    }
-    $$(".view").forEach((v) => v.classList.toggle("active", v.id === rota));
-    const menuAtivo = rota === "tema" ? "boas-praticas" : rota;
-    $$(".menu a").forEach((a) => a.classList.toggle("ativo", a.getAttribute("href") === "#" + menuAtivo));
-    if (rota === "historico") renderHistorico();
-    if (rota === "treinos") renderTreinos();
-    if (rota === "inicio") renderUltimoIMC();
-    window.scrollTo(0, 0);
-  }
-  function mostrarAviso(msg) {
-    const box = $("#aviso-entrar");
-    if (box) { box.textContent = msg; box.hidden = false; }
-  }
-
-  function msgAuthGlobal(texto) {
-    const box = $("#aviso-entrar");
-    if (box) { box.textContent = texto; box.hidden = false; }
-  }
-
-  // ---------- cabeçalho / sessão ----------
-  function fecharPerfil() {
-    const menu = $("#perfilMenu"), btn = $("#perfilBtn");
-    if (!menu) return;
-    menu.hidden = true;
-    btn.setAttribute("aria-expanded", "false");
-  }
-  function atualizarCabecalho() {
-    const u = usuarioAtual();
-    $("#perfil").hidden = !u;
-    $("#authLink").hidden = !!u;
-    $("#logoutBtn").hidden = true;
-    if (u) {
-      const nome = (u.nome || u.email).trim();
-      const ini = nome.split(/\s+/).slice(0, 2).map((p) => p[0]).join("").toUpperCase();
-      const n = getHistorico().length;
-      $("#perfilIni").textContent = ini;
-      $("#perfilNome").textContent = nome.split(/\s+/)[0];
-      $("#perfilNomeCompleto").textContent = nome;
-      $("#perfilEmail").textContent = u.email;
-      $("#perfilHist").textContent = n === 0 ? "Nenhum cálculo de IMC salvo ainda" : n + (n === 1 ? " cálculo de IMC salvo" : " cálculos de IMC salvos");
-      fecharPerfil();
-    }
-    $$("[data-auth]").forEach((a) => { a.hidden = !u; });
-    renderUltimoIMC();
-    renderTreinos();
-  }
-
-  // ---------- calculadora ----------
-  function lerNumero(id) {
-    const v = String($("#" + id).value).replace(",", ".").trim();
-    return v === "" ? NaN : Number(v);
-  }
-  function validar(peso, altura) {
-    if (!(peso >= 20 && peso <= 300)) return "Informe um peso entre 20 e 300 kg.";
-    if (!(altura >= 100 && altura <= 250)) return "Informe uma altura entre 100 e 250 cm.";
-    return "";
-  }
-
-  function renderResultado(r) {
-    const F = FAIXAS[r.chave];
-    const box = $("#resultado");
-    $("#resultado-vazio").hidden = true;
-    box.hidden = false;
-    box.innerHTML = "";
-
-    const topo = el("section", { class: "resultado-topo card" }, [
-      el("p", { class: "eyebrow" }, ["Seu IMC"]),
-      el("p", { class: "imc-valor" }, [fmt(r.imc, 1)]),
-      el("span", { class: "badge badge-" + F.cor }, [F.nome]),
-      el("p", { class: "muted" }, ["Faixa de referência: " + F.faixa + " · Peso " + fmt(r.peso, 1) + " kg · Altura " + r.altura + " cm"]),
-      el("div", { class: "escala" }, ["abaixo", "normal", "sobrepeso", "obesidade"].map((k, i) =>
-        el("span", { class: "seg seg-" + i + (k === r.chave ? " seg-atual" : "") }, [FAIXAS[k].nome])
-      ))
-    ]);
-
-    const fazer = el("section", { class: "card" }, [
-      el("h2", null, ["O que fazer agora"]),
-      el("ol", { class: "passos" }, F.acoes.map((t) => el("li", null, [t])))
-    ]);
-
-    const ganhar = el("section", { class: "banda-conteudo" }, [
-      el("h2", null, ["Ganhar ou perder peso?"]),
-      el("p", { class: "objetivo" }, [F.objetivo]),
-      el("p", null, [F.ganhar])
-    ]);
-
-    const faixa = el("section", { class: "faixa card" }, [
-      el("div", { class: "faixa-lateral faixa-" + F.cor }, [
-        el("h2", null, [F.nome]),
-        el("p", null, ["IMC " + F.faixa]),
-        el("p", { class: "rotulo" }, ["Objetivo"]),
-        el("p", null, [F.objetivo])
-      ]),
-      el("div", { class: "faixa-colunas" }, [
-        el("div", null, [el("h3", null, ["Alimentação"]), lista(F.alimentacao)]),
-        el("div", null, [el("h3", null, ["Treinos"]), lista(F.treinos)]),
-        el("div", null, [el("h3", null, ["Atenção"]), el("p", null, [F.atencao])])
-      ])
-    ]);
-
-    const aviso = el("p", { class: "aviso" }, [
-      "O IMC não diferencia massa muscular de gordura e não substitui uma avaliação de saúde."
-    ]);
-
-    box.append(topo, fazer);
-    const ganharFull = $("#ganhar-full");
-    ganharFull.innerHTML = "";
-    ganharFull.append(ganhar);
-    ganharFull.hidden = false;
-    const faixaFull = $("#faixa-full");
-    faixaFull.innerHTML = "";
-    faixaFull.append(faixa, aviso);
-    faixaFull.hidden = false;
-
-    if (usuarioAtual()) {
-      const btn = el("button", { class: "btn btn-primary btn-bloco", type: "button" }, ["Salvar no histórico"]);
-      btn.addEventListener("click", () => {
-        const lista = getHistorico();
-        lista.push({ data: dataHoje(), ts: Date.now(), peso: r.peso, altura: r.altura, imc: Number(r.imc.toFixed(1)), chave: r.chave });
-        setHistorico(lista);
-        renderUltimoIMC();
-        btn.textContent = "Salvo no histórico ✓";
-        btn.disabled = true;
-      });
-      box.append(btn);
-    } else {
-      box.append(el("p", { class: "nota" }, [
-        "Este resultado aparece só nesta tela. Ao sair ou recarregar a página, ele some. ",
-        el("a", { href: "#entrar" }, ["Entre na sua conta"]),
-        " para salvar seu histórico."
-      ]));
-    }
-  }
-
-  function onCalcular(ev) {
-    ev.preventDefault();
-    const peso = lerNumero("peso");
-    const altura = lerNumero("altura");
-    const erro = validar(peso, altura);
-    const msg = $("#erro-calc");
-    if (erro) { msg.textContent = erro; msg.hidden = false; $("#resultado").hidden = true; $("#faixa-full").hidden = true; $("#ganhar-full").hidden = true; $("#resultado-vazio").hidden = false; return; }
-    msg.hidden = true;
-
-    const alturaM = altura / 100;
-    const imc = peso / (alturaM * alturaM);
-    const chave = classificar(imc);
-    const r = { peso, altura, imc, chave };
-
-    renderResultado(r);
-
-    // guarda o último IMC (com ou sem login) p/ adaptar pratos e bebidas à faixa
-    store.set("healthmeta_ultimo_imc", { chave, imc: Number(imc.toFixed(1)), peso, altura, ts: Date.now() });
-    renderImcBanners(); aplicarFiltros(); montarBebidas();
-
-    if (window.matchMedia("(max-width: 860px)").matches) {
-      $("#resultado").scrollIntoView({ behavior: "smooth", block: "start" })
-    }
-  }
-
-  // ---------- início: último IMC salvo (só logado) ----------
-  function renderUltimoIMC() {
-    const box = $("#ultimo-imc");
-    if (!box) return;
-    const lista = getHistorico();
-    if (!usuarioAtual() || lista.length === 0) { box.hidden = true; return; }
-    const ult = lista.reduce((a, b) => (a.ts > b.ts ? a : b));
-    box.hidden = false;
-    box.innerHTML = "";
-    box.append(
-      el("p", { class: "eyebrow" }, ["Seu último IMC"]),
-      el("p", { class: "imc-valor imc-pequeno" }, [fmt(ult.imc, 1)]),
-      el("span", { class: "badge badge-" + FAIXAS[ult.chave].cor }, [FAIXAS[ult.chave].nome]),
-      el("p", { class: "muted" }, ["Calculado em " + ult.data]),
-      el("a", { class: "btn btn-outline", href: "#historico" }, ["Ver histórico"])
-    );
-  }
-
-  // ---------- treinos: mesmo layout; logados veem exercícios pela faixa do IMC ----------
-  let treinosOriginais = null;
-  function renderTreinos() {
-    const casa = $("#lista-casa"), acad = $("#lista-academia");
-    if (!casa || !acad) return;
-    if (!treinosOriginais) treinosOriginais = [casa.innerHTML, acad.innerHTML];
-    const hist = usuarioAtual() ? getHistorico() : [];
-    if (hist.length === 0) {
-      casa.innerHTML = treinosOriginais[0]; acad.innerHTML = treinosOriginais[1];
-      return;
-    }
-    const ult = hist.reduce((x, y) => (x.ts > y.ts ? x : y));
-    const F = FAIXAS[ult.chave];
-    const itens = (lst) => lst.map(([n, s]) => el("li", null, [el("strong", null, [n]), el("span", null, [s])]));
-    casa.replaceChildren(...itens(F.casa));
-    acad.replaceChildren(...itens(F.academia));
-  }
-
-  // ---------- histórico ----------
-  function renderHistorico() {
-    const box = $("#lista-historico");
-    const lista = getHistorico().slice().sort((a, b) => b.ts - a.ts);
-    box.innerHTML = "";
-    if (lista.length === 0) {
-      box.append(el("p", { class: "muted" }, ["Nenhum cálculo salvo ainda. Faça um cálculo na calculadora."]));
-      return;
-    }
-    const tabela = el("table", { class: "tabela" }, [
-      el("thead", null, [el("tr", null, ["Data", "Peso (kg)", "Altura (cm)", "IMC", "Faixa"].map((t) => el("th", null, [t])))]),
-      el("tbody", null, lista.map((h) => el("tr", null, [
-        el("td", null, [h.data]),
-        el("td", null, [fmt(h.peso, 1)]),
-        el("td", null, [String(h.altura)]),
-        el("td", null, [fmt(h.imc, 1)]),
-        el("td", null, [FAIXAS[h.chave].nome])
-      ])))
-    ]);
-    box.append(tabela);
-  }
-
-  // ---------- login / cadastro (protótipo local) ----------
-  function trocarAba(aba) {
-    $$(".tab").forEach((t) => {
-      const ativo = t.dataset.aba === aba;
-      t.classList.toggle("ativo", ativo);
-      t.setAttribute("aria-pressed", String(ativo));
-    });
-    $("#form-entrar").hidden = aba !== "entrar";
-    $("#form-cadastrar").hidden = aba !== "cadastrar";
-    $("#msg-auth").hidden = true;
-  }
-  function msgAuth(texto, ok) {
-    const m = $("#msg-auth");
-    m.textContent = texto; m.hidden = false; m.className = "msg " + (ok ? "ok" : "erro");
-  }
-  function onCadastrar(ev) {
-    ev.preventDefault();
-    const nome = $("#cad-nome").value.trim();
-    const email = $("#cad-email").value.trim().toLowerCase();
-    const senha = $("#cad-senha").value;
-    if (!nome || !email.includes("@") || senha.length < 6) {
-      msgAuth("Preencha nome, e-mail válido e uma senha com pelo menos 6 caracteres.", false); return;
-    }
-    const users = store.get("healthmeta_users", {});
-    if (users[email]) { msgAuth("Já existe uma conta com este e-mail.", false); return; }
-    users[email] = { nome, senha };
-    store.set("healthmeta_users", users);
-    store.set("healthmeta_session", email);
-    ev.target.reset();
-    atualizarCabecalho();
-    mostrar("calculadora");
-  }
-  function onEntrar(ev) {
-    ev.preventDefault();
-    const email = $("#login-email").value.trim().toLowerCase();
-    const senha = $("#login-senha").value;
-    const users = store.get("healthmeta_users", {});
-    if (!users[email] || users[email].senha !== senha) { msgAuth("E-mail ou senha incorretos.", false); return; }
-    store.set("healthmeta_session", email);
-    ev.target.reset();
-    atualizarCabecalho();
-    mostrar("inicio");
-  }
-  function onSair() {
-    store.remove("healthmeta_session");
-    store.remove("healthmeta_ultimo_imc");
-    $("#resultado").hidden = true;
-    $("#faixa-full").hidden = true; $("#ganhar-full").hidden = true;
-    $("#resultado-vazio").hidden = false;
-    atualizarCabecalho();
-    mostrar("inicio");
-  }
-
-  // ---------- página de cada boa prática ----------
-  function renderTema(i) {
-    const box = $("#tema-conteudo");
-    const [t, d, paragrafos] = TOPICOS[i];
-    const cor = ["acc", "blue", "blue2", "dark", "blue", "blue2"][i];
-    box.replaceChildren(
-      el("a", { href: "#boas-praticas", class: "voltar" }, ["← Voltar para boas práticas"]),
-      el("section", { class: "faixa-full" }, [
-        el("section", { class: "faixa card" }, [
-          el("div", { class: "faixa-lateral faixa-" + cor }, [
-            el("img", { src: "assets/topicos/" + IMAGENS_TEMA[i] + ".svg", alt: "", width: "400", height: "240" }),
-            el("h2", null, [t]),
-            el("p", null, [d])
-          ]),
-          el("div", { class: "faixa-colunas" }, [
-            el("div", null, paragrafos.map((p) => el("p", null, [p]))),
-            el("p", { class: "aviso" }, ["Estas são orientações gerais. Para uma rotina individual, procure um profissional de saúde."])
-          ])
-        ])
-      ])
-    );
-  }
-
-  // ---------- conteúdo estático ----------
-  function montarConteudoEstatico() {
-    const topicos = $("#lista-topicos");
-    TOPICOS.forEach(([t, d], i) => topicos.append(el("article", { class: "card topico" }, [
-      el("img", { class: "topico-img", src: "assets/topicos/" + IMAGENS_TEMA[i] + ".svg", alt: "", width: "400", height: "240" }),
-      el("h3", null, [t]),
-      el("p", null, [d]),
-      el("a", { href: "#tema/" + i, class: "link-topico" }, ["Saiba mais →"])
-    ])));
-    const frases = $("#lista-frases");
-    FRASES.forEach((f) => frases.append(el("blockquote", { class: "frase" }, [f])));
-  }
-
-  // ---------- adaptação por IMC: pratos e bebidas conforme a faixa ----------
-  function ultimoIMCInfo() {
-    const u = usuarioAtual();
-    if (u) {
-      const h = getHistorico();
-      if (h.length) { const ult = h.reduce((a, b) => (a.ts > b.ts ? a : b)); return { chave: ult.chave, imc: ult.imc }; }
-    }
-    const s = store.get("healthmeta_ultimo_imc", null);
-    return s && s.chave ? s : null;
-  }
   const GUIA_FAIXA = {
-    abaixo: "Prioridade para pratos energéticos e proteicos (ganhar peso com segurança) e bebidas com calorias úteis, como smoothie de banana e água de coco.",
-    normal: "Pratos equilibrados e bebidas do dia a dia em destaque — o objetivo é manter o que funciona.",
-    sobrepeso: "Pratos mais leves e proteicos sobem no topo, assim como bebidas de poucas calorias (água aromatizada, hibisco, chás e café sem açúcar).",
-    obesidade: "Versões mais leves e proteicas sobem no topo, com bebidas de poucas calorias. Isto é orientação geral: procure acompanhamento de médico e nutricionista para um plano individual."
+    abaixo: "Prioridade para pratos energéticos e proteicos, para ganhar peso com segurança, e bebidas com calorias úteis, como smoothie de banana e água de coco.",
+    normal: "Pratos equilibrados e bebidas do dia a dia em destaque. O objetivo é manter o que já funciona.",
+    sobrepeso: "Pratos mais leves e proteicos sobem no topo, assim como bebidas de poucas calorias, como água aromatizada, hibisco, chás e café sem açúcar.",
+    obesidade: "Versões mais leves e proteicas sobem no topo, com bebidas de poucas calorias. É uma orientação geral: procure médico e nutricionista para um plano individual."
   };
+  const BEBIDAS_LEVES = ["agua-aromatizada", "cha-hibisco", "cha-verde", "cafe", "suco-verde"];
+  const BEBIDAS_CALORICAS = ["smoothie-banana", "agua-coco", "suco-laranja"];
+
   function scorePrato(p, chave) {
     if (!chave) return 0;
     if (chave === "abaixo") return (p.kcal >= 580 ? 2 : 0) + (p.proteina >= 35 ? 1 : 0) - (p.kcal < 450 ? 1 : 0);
     if (chave === "normal") return ((p.kcal >= 450 && p.kcal <= 650) ? 1 : 0) + (p.proteina >= 25 ? 1 : 0);
     if (chave === "sobrepeso") return (p.kcal <= 560 ? 2 : 0) + (p.proteina >= 30 ? 1 : 0) + (p.gordura <= 20 ? 1 : 0) - (p.kcal > 620 ? 2 : 0);
-    return (p.kcal <= 530 ? 2 : 0) + (p.proteina >= 30 ? 1 : 0) + (p.gordura <= 18 ? 1 : 0) - (p.kcal > 600 ? 2 : 0); // obesidade
+    return (p.kcal <= 530 ? 2 : 0) + (p.proteina >= 30 ? 1 : 0) + (p.gordura <= 18 ? 1 : 0) - (p.kcal > 600 ? 2 : 0);
   }
   function recomendadoPrato(p, chave) {
     if (!chave) return false;
-    const limiar = chave === "abaixo" || chave === "sobrepeso" ? 3 : chave === "normal" ? 2 : 3;
+    const limiar = chave === "normal" ? 2 : 3;
     return scorePrato(p, chave) >= limiar;
   }
-  const BEBIDAS_LEVES = ["agua-aromatizada", "cha-hibisco", "cha-verde", "cafe", "suco-verde"];
-  const BEBIDAS_CALORICAS = ["smoothie-banana", "agua-coco", "suco-laranja"];
   function scoreBebida(b, chave) {
     if (!chave || b.id === "refrigerante") return chave ? -3 : 0;
-    const leve = BEBIDAS_LEVES.includes(b.id), calorica = BEBIDAS_CALORICAS.includes(b.id);
+    const leve = BEBIDAS_LEVES.includes(b.id);
+    const calorica = BEBIDAS_CALORICAS.includes(b.id);
     if (chave === "abaixo") return calorica ? 2 : 1;
     if (chave === "normal") return leve ? 2 : 1;
     if (chave === "sobrepeso") return leve ? 3 : -1;
-    return leve ? 3 : -2; // obesidade
+    return leve ? 3 : -2;
   }
   function recomendadoBebida(b, chave) { return !!chave && b.id !== "refrigerante" && scoreBebida(b, chave) >= 2; }
-  function renderImcBanners() {
-    const info = ultimoIMCInfo();
-    ["imc-banner-pratos", "imc-banner-bebidas"].forEach((id) => {
-      const box = document.getElementById(id); if (!box) return;
-      box.innerHTML = "";
-      if (info && FAIXAS[info.chave]) {
-        const ehBebida = id.includes("bebidas");
-        box.append(el("div", { class: "card imc-banner" }, [
-          el("strong", null, ["Seu IMC: " + fmt(info.imc, 1) + " · " + FAIXAS[info.chave].nome]),
-          el("p", null, [(ehBebida ? "Bebidas reordenadas" : "Pratos reordenados") + " para a sua faixa. " + GUIA_FAIXA[info.chave] + " "]),
-          el("a", { href: "#calculadora", class: "link-topico" }, ["Recalcular o IMC →"])
-        ]));
-      } else {
-        box.append(el("div", { class: "card imc-banner neutro" }, [
-          el("strong", null, ["Personalize pela sua faixa de IMC"]),
-          el("p", null, ["Depois de calcular o IMC, os pratos e bebidas abaixo são reordenados e sinalizados conforme a sua faixa — sem custo e sem cadastro. "]),
-          el("a", { href: "#calculadora", class: "btn btn-primary btn-sm" }, ["Calcular meu IMC →"])
-        ]));
-      }
-    });
+
+  /* ---------- conta local ---------- */
+  function usuarioAtual() {
+    const email = store.get(KEYS.session, null);
+    const users = store.get(KEYS.users, {});
+    return email && users[email] ? { email, nome: users[email].nome } : null;
+  }
+  async function hashSenha(email, senha) {
+    const bytes = new TextEncoder().encode(email + "|" + senha);
+    if (window.crypto && crypto.subtle) {
+      const buf = await crypto.subtle.digest("SHA-256", bytes);
+      return "sha256:" + Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+    }
+    /* fallback sem contexto seguro: só para uso local, não criptográfico */
+    let x = 0x811c9dc5;
+    for (const b of bytes) { x ^= b; x = Math.imul(x, 0x01000193) >>> 0; }
+    return "fnv:" + x.toString(16);
+  }
+  const historicoDe = (email) => store.get(KEYS.hist + email, []);
+  const imcSalvo = () => store.get(KEYS.imc, null);
+
+  function atualizarCabecalho() {
+    const u = usuarioAtual();
+    $("#entrarLink").hidden = !!u;
+    $("#accountUser").hidden = !u;
+    $$("[data-auth]").forEach((a) => { a.hidden = !u; });
+    if (u) {
+      $("#accountName").textContent = u.nome.split(" ")[0];
+      $("#avatar").textContent = u.nome.trim().charAt(0).toUpperCase();
+    }
   }
 
-  // ---------- aprender: conceitos de alimentação ----------
-  let conceitoAtual = typeof CONCEITOS !== "undefined" ? 0 : 0;
-  function nomeConceito(id) { const c = (typeof CONCEITOS !== "undefined" ? CONCEITOS : []).find((x) => x.id === id); return c ? c.nome : id; }
-  function renderConceitoDetalhe() {
-    const box = $("#conceito-detalhe"); if (!box || typeof CONCEITOS === "undefined") return;
-    const c = CONCEITOS[conceitoAtual] || CONCEITOS[0];
-    const status = $("#conceito-status");
-    if (status) status.textContent = "Conceito selecionado: " + c.nome;
-    $$("#conceitos-nav .chip-btn").forEach((b, i) => {
-      const ativo = i === conceitoAtual;
-      b.classList.toggle("ativo", ativo);
-      b.setAttribute("aria-pressed", String(ativo));
+  /* ---------- aviso e roteamento ---------- */
+  let redirecionando = false;
+  function mostrarAviso(msg) {
+    const box = $("#notice");
+    box.textContent = msg || "";
+    box.hidden = !msg;
+  }
+  function redirect(hash, msg) {
+    redirecionando = true;
+    if (msg) mostrarAviso(msg);
+    location.replace(hash);
+  }
+
+  const TITULOS = {
+    inicio: "HealthMeta: educação alimentar gratuita e prática",
+    aprender: "Aprender: o que cada nutriente faz",
+    frutas: "Frutas: calorias e nutrientes por porção",
+    pratos: "Meu prato: receitas e montagem",
+    bebidas: "Bebidas: açúcar e cafeína comparados",
+    calculadora: "Calculadora de IMC",
+    treinos: "Treinos em casa e na academia",
+    "boas-praticas": "Boas práticas de saúde",
+    entrar: "Entrar ou criar conta",
+    historico: "Seu histórico de IMC"
+  };
+  let ultimaRota = null;
+
+  function rotear() {
+    const partes = (location.hash || "#inicio").slice(1).split("/");
+    let rota = decodeURIComponent(partes[0] || "inicio");
+    const sub = partes[1] ? decodeURIComponent(partes[1]) : null;
+    if (rota === "tema") rota = "boas-praticas";
+    if (!Object.prototype.hasOwnProperty.call(TITULOS, rota)) rota = "inicio";
+    const logado = !!usuarioAtual();
+    if (rota === "historico" && !logado) return redirect("#entrar", "Entre na sua conta para ver o histórico.");
+    if (rota === "entrar" && logado) return redirect("#historico");
+    if (!redirecionando) mostrarAviso("");
+    redirecionando = false;
+    mostrarView(rota, sub);
+  }
+
+  function mostrarView(rota, sub) {
+    const trocou = rota !== ultimaRota;
+    ultimaRota = rota;
+    $$(".view").forEach((v) => v.classList.toggle("is-active", v.dataset.view === rota));
+    $$("[data-link]").forEach((a) => {
+      if (a.dataset.link === rota) a.setAttribute("aria-current", "page");
+      else a.removeAttribute("aria-current");
     });
-    box.innerHTML = "";
-    box.append(el("article", { class: "card conceito-detalhe" }, [
-      el("div", { class: "conceito-principal" }, [
-        el("span", { class: "kpi" }, [c.macro]),
-        el("h2", null, [c.nome + " — " + c.tag.toLowerCase()]),
-        el("h3", null, ["O que é?"]),
-        el("p", null, [c.oQueE]),
-        el("h3", null, ["Para que serve no seu corpo"]),
-        lista(c.servePara),
-        el("p", { class: "aviso", style: "margin-top:14px" }, ["💡 Dica prática: " + c.dica])
-      ]),
-      el("div", { class: "conceito-lateral" }, [
-        el("h3", null, ["Onde encontrar"]),
-        lista(c.ondeEncontrar),
-        el("p", { class: "exemplo" }, [el("strong", null, ["No seu prato: "]), c.exemplo])
-      ])
-    ]));
+    document.title = TITULOS[rota];
+    fecharMenu();
+    RENDER[rota](sub);
+    if (trocou) {
+      window.scrollTo(0, 0);
+      $("#conteudo").focus({ preventScroll: true });
+    }
   }
-  function cardConceito(c, i) {
-    const btn = el("button", { class: "card dica conceito-card", type: "button" }, [
-      el("p", { class: "macrocmd" }, [c.macro]),
-      el("h3", null, [c.nome]),
-      el("p", null, [c.resumo]),
-      el("span", { class: "link-topico" }, ["Explorar conceito →"])
-    ]);
-    btn.addEventListener("click", () => { conceitoAtual = i; renderConceitoDetalhe(); mostrar("aprender"); window.scrollTo({ top: 0, behavior: "smooth" }); });
-    return btn;
+
+  function fecharMenu() {
+    $("#siteNav").classList.remove("is-open");
+    $("#navToggle").setAttribute("aria-expanded", "false");
   }
-  function montarConceitos() {
-    if (typeof CONCEITOS === "undefined") return;
-    const nav = $("#conceitos-nav");
-    if (nav) {
-      nav.innerHTML = "";
+
+  /* ---------- imagens e cartões de prato ---------- */
+  function macro(label, val) {
+    return h("div", null, h("dt", null, label), h("dd", null, val));
+  }
+
+  function dishRow(p, opts = {}) {
+    const favs = store.get(KEYS.favPratos, []);
+    const isFav = favs.includes(p.id);
+    const tags = p.tags && p.tags.length ? p.tags.join(" · ") : null;
+    return h("article", { class: "dish" },
+      h("div", { class: "media" },
+        h("img", { src: p.foto, alt: p.nome, width: 800, height: 600, loading: "lazy", onload: fadeIn, onerror: hideImg })),
+      h("div", null,
+        h("h3", null, p.nome),
+        h("p", { class: "dish-meta" }, [p.cozinha, p.sabor, p.tempo + " min", p.dificuldade, opts.destaque ? "Indicado pela sua faixa" : null].filter(Boolean).join(" · ")),
+        h("dl", { class: "dish-macros" },
+          macro("Calorias", p.kcal + " kcal"),
+          macro("Proteína", p.proteina + " g"),
+          macro("Carboidrato", p.carboidrato + " g"),
+          macro("Gordura", p.gordura + " g")),
+        tags ? h("p", { class: "dish-tags" }, tags) : null,
+        opts.completo ? h("div", { class: "dish-actions" },
+          h("button", { type: "button", class: "fav-btn", "aria-pressed": isFav ? "true" : "false", onclick: () => alternarFavPrato(p.id) },
+            isFav ? "Nos favoritos" : "Favoritar")) : null,
+        opts.completo ? h("details", { class: "recipe" },
+          h("summary", null, "Ver receita"),
+          h("h4", null, "Ingredientes"),
+          h("ul", null, p.ingredientes.map((i) => h("li", null, i))),
+          h("h4", null, "Preparo"),
+          h("ol", null, p.preparo.map((i) => h("li", null, i))),
+          p.ref ? h("p", { class: "small muted" }, "Inspiração: " + p.ref + ". Versão caseira, não endosso da fonte.") : null) : null));
+  }
+
+  /* ---------- INÍCIO ---------- */
+  function renderInicio() {
+    $("#homePratos").replaceChildren(...PRATOS.slice(0, 3).map((p) => dishRow(p)));
+    const bloco = $("#homeImc > div");
+    bloco.querySelectorAll(".imc-last").forEach((n) => n.remove());
+    const s = imcSalvo();
+    if (s) bloco.append(h("p", { class: "imc-last" }, "Seu último IMC: " + fmt(s.imc, 1) + " (" + FAIXAS[s.chave].nome.toLowerCase() + ")."));
+  }
+
+  /* ---------- APRENDER ---------- */
+  let conceitoIdx = 0;
+  function renderAprender() {
+    const nav = $("#conceitosNav");
+    if (!nav.children.length) {
       CONCEITOS.forEach((c, i) => {
-        const b = el("button", { class: "chip-btn" + (i === conceitoAtual ? " ativo" : ""), type: "button", "aria-pressed": String(i === conceitoAtual) }, [c.nome]);
-        b.addEventListener("click", () => { conceitoAtual = i; renderConceitoDetalhe(); });
-        nav.append(b);
+        nav.append(h("button", {
+          type: "button", role: "tab", id: "tab-" + c.id, "aria-controls": "conceitoPainel",
+          "aria-selected": "false", onclick: () => mostrarConceito(i)
+        }, c.nome));
       });
+      $("#refLista").replaceChildren(...REFERENCIAS.map((r) => h("li", null,
+        h("strong", null, r.nome),
+        h("span", { class: "org" }, r.org),
+        h("p", null, r.texto),
+        h("a", { href: r.link, target: "_blank", rel: "noopener noreferrer" }, "Abrir a fonte"))));
     }
-    renderConceitoDetalhe();
-    const grid = $("#conceitos-grid");
-    if (grid) { grid.innerHTML = ""; CONCEITOS.forEach((c, i) => grid.append(cardConceito(c, i))); }
-    const dest = $("#conceitos-destaque");
-    if (dest) { dest.innerHTML = ""; [0, 1, 3].forEach((i) => dest.append(cardConceito(CONCEITOS[i], i))); }
-    liberarSkel("conceitos-grid"); liberarSkel("conceitos-destaque"); liberarSkel("conceito-detalhe");
+    mostrarConceito(conceitoIdx);
+  }
+  function mostrarConceito(i) {
+    conceitoIdx = i;
+    const c = CONCEITOS[i];
+    $$("#conceitosNav button").forEach((b, j) => b.setAttribute("aria-selected", j === i ? "true" : "false"));
+    $("#conceitoPainel").replaceChildren(
+      h("h2", null, c.nome),
+      h("p", { class: "resumo" }, c.resumo),
+      h("p", { class: "muted" }, c.oQueE),
+      h("div", { class: "learn-cols" },
+        h("div", null, h("h3", null, "Para que serve"), h("ul", null, c.servePara.map((x) => h("li", null, x)))),
+        h("div", null, h("h3", null, "Onde encontrar"), h("ul", null, c.ondeEncontrar.map((x) => h("li", null, x))))),
+      h("div", { class: "learn-tip" },
+        h("h3", null, "Dica prática"),
+        h("p", null, c.dica),
+        h("p", { class: "small" }, "Exemplo: " + c.exemplo),
+        h("span", { class: "learn-meta" }, c.macro)));
   }
 
-  // ---------- pratos: explorar, filtrar, favoritar, detalhar ----------
-  function getFavs() { return store.get("healthmeta_pratos_fav", []); }
-  function toggleFav(id) {
-    let favs = getFavs();
-    favs = favs.includes(id) ? favs.filter((x) => x !== id) : [...favs, id];
-    store.set("healthmeta_pratos_fav", favs);
-    aplicarFiltros();
+  /* ---------- FRUTAS ---------- */
+  const frutaEst = { cat: "", busca: "", ordem: "nome", id: "banana", grams: null };
+  function initFrutas() {
+    const cats = $("#frutaCats");
+    const todas = [{ id: "", nome: "Todas" }].concat(FRUTA_CATEGORIAS);
+    cats.replaceChildren(...todas.map((c) => h("button", {
+      type: "button", class: "seg-btn" + (c.id === frutaEst.cat ? " is-on" : ""),
+      "aria-pressed": c.id === frutaEst.cat ? "true" : "false",
+      onclick: () => { frutaEst.cat = c.id; $$("#frutaCats button").forEach((b, j) => { const on = todas[j].id === c.id; b.classList.toggle("is-on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); }); renderFrutaLista(); }
+    }, c.nome)));
+    $("#frutaBusca").addEventListener("input", (e) => { frutaEst.busca = e.target.value; renderFrutaLista(); });
+    $("#frutaOrdem").addEventListener("change", (e) => { frutaEst.ordem = e.target.value; renderFrutaLista(); });
   }
-  function macroBarraHTML(p) {
-    const pk = p.proteina * 4, ck = p.carboidrato * 4, gk = p.gordura * 9;
-    const t = pk + ck + gk || 1;
-    const barra = el("div", { class: "macro-barra" }, []);
-    barra.append(
-      el("i", { style: "width:" + Math.round(pk / t * 100) + "%;background:var(--navy)" }),
-      el("i", { style: "width:" + Math.round(ck / t * 100) + "%;background:#C9BFA6" }),
-      el("i", { style: "width:" + Math.round(gk / t * 100) + "%;background:var(--red)" })
-    );
-    return [barra, el("div", { class: "macro-legenda" }, [
-      el("span", null, ["P ", el("b", null, [p.proteina + "g"])]),
-      el("span", null, ["C ", el("b", null, [p.carboidrato + "g"])]),
-      el("span", null, ["G ", el("b", null, [p.gordura + "g"])]),
-      el("span", null, [el("b", null, [p.kcal + " kcal"])])
-    ])];
+  function renderFrutas(sub) {
+    if (sub && FRUTAS.some((f) => f.id === sub)) { frutaEst.id = sub; frutaEst.grams = null; }
+    renderFrutaLista();
+    renderFrutaDetalhe();
   }
-  // skeleton: revela a imagem só quando ela termina de carregar (fade-in suave)
-  function fadeInImg(img) {
-    if (!img) return;
-    const done = () => img.classList.add("loaded");
-    if (img.complete && img.naturalWidth > 0) done();
-    else { img.addEventListener("load", done); img.addEventListener("error", done); }
-  }
-  function liberarSkel(id) { const n = document.getElementById(id); if (n) n.setAttribute("aria-busy", "false"); }
-
-  function cardPrato(p, rec) {
-    const fav = getFavs().includes(p.id);
-    const topo = p.foto
-      ? el("div", { class: "prato-foto-wrap" }, [
-          el("img", { class: "prato-foto", src: p.foto, alt: "Foto de " + p.nome, loading: "lazy" }),
-          el("span", { class: "tag" }, [p.kcal + " kcal"])
-        ])
-      : el("div", { class: "prato-visual-topo " + (p.cor || "g-default"), "data-cos": p.cozinha }, [
-          el("span", { class: "tag", style: "background:#fff" }, [p.kcal + " kcal"])
-        ]);
-    fadeInImg(topo.querySelector("img"));
-    const verBtn = el("button", { class: "btn btn-primary btn-sm", type: "button" }, ["Ver receita"]);
-    verBtn.addEventListener("click", () => abrirPrato(p.id));
-    const favBtn = el("button", { class: "fav-btn" + (fav ? " ativo" : ""), type: "button", "aria-label": fav ? "Desfavoritar" : "Favoritar" }, [fav ? "♥" : "♡"]);
-    favBtn.addEventListener("click", () => toggleFav(p.id));
-    const corpo = el("div", { class: "prato-corpo" }, [
-      el("h3", null, [p.nome]),
-      el("p", { class: "prato-meta" }, [p.cozinha + " · " + p.sabor + " · " + p.tempo + " min · " + p.dificuldade]),
-      ...(rec ? [el("div", null, [el("span", { class: "tag-sm red" }, ["★ Recomendado para sua faixa de IMC"])])] : []),
-      el("div", { class: "tags" }, p.tags.map((t) => el("span", { class: "tag-sm" }, [t]))),
-      ...(p.ref ? [el("span", { class: "ref-chip" }, ["★ " + p.ref])] : []),
-      ...macroBarraHTML(p),
-      el("div", { class: "prato-acoes" }, [verBtn, favBtn])
-    ]);
-    return el("article", { class: "card prato-card" }, [topo, corpo]);
-  }
-  function restricoesAtivas() {
-    return Array.from(document.querySelectorAll("#filtro-restricoes .chip-check.ativo")).map((b) => b.dataset.r);
-  }
-  function aplicarFiltros() {
-    const grid = $("#pratos-grid"); if (!grid || typeof PRATOS === "undefined") return;
-    const busca = ($("#filtro-busca") ? $("#filtro-busca").value : "").toLowerCase().trim();
-    const cozinha = $("#filtro-cozinha") ? $("#filtro-cozinha").value : "";
-    const tempo = $("#filtro-tempo") ? Number($("#filtro-tempo").value) : 0;
-    const restrs = restricoesAtivas();
-    const favs = getFavs();
-    const filtrados = PRATOS.filter((p) => {
-      if (cozinha && p.cozinha !== cozinha) return false;
-      if (tempo && p.tempo > tempo) return false;
-      const ativas = restrs.filter((r) => r !== "favoritos");
-      if (!ativas.every((r) => p.restricoes.includes(r))) return false;
-      if (restrs.includes("favoritos") && !favs.includes(p.id)) return false;
-      if (busca) {
-        const texto = (p.nome + " " + p.cozinha + " " + p.sabor + " " + p.ingredientes.join(" ")).toLowerCase();
-        if (!busca.split(/\s+/).every((w) => texto.includes(w))) return false;
-      }
-      return true;
-    });
-    const infoI = ultimoIMCInfo(); const chaveI = infoI ? infoI.chave : null;
-    if (chaveI) filtrados.sort((a, b) => scorePrato(b, chaveI) - scorePrato(a, chaveI));
-    grid.innerHTML = "";
-    if (!filtrados.length) {
-      grid.append(el("div", { class: "card vazio-filtros" }, [
-        el("h3", null, ["Nenhum prato com esses filtros"]),
-        el("p", null, ["Tente outra cozinha, aumente o tempo ou limpe as restrições — ou monte o seu prato aqui embaixo."]),
-        el("a", { class: "btn btn-primary btn-sm", href: "#montador-titulo" }, ["Montar meu prato"])
-      ]));
-    } else {
-      filtrados.forEach((p) => grid.append(cardPrato(p, recomendadoPrato(p, chaveI))));
-    }
-    const cont = $("#pratos-contagem");
-    if (cont) cont.textContent = filtrados.length + " de " + PRATOS.length + " pratos" + (getFavs().length ? " · ♥ " + getFavs().length + " favorito(s)" : "");
-    const dest = $("#pratos-destaque");
-    if (dest && filtrados.length) {
-      dest.innerHTML = "";
-      const destaques = chaveI
-        ? [...PRATOS].sort((a, b) => scorePrato(b, chaveI) - scorePrato(a, chaveI)).slice(0, 3)
-        : PRATOS.filter((p) => ["harvest-bowl", "frango-brasil", "salmao-med"].includes(p.id));
-      destaques.forEach((p) => dest.append(cardPrato(p, recomendadoPrato(p, chaveI))));
-    }
-    liberarSkel("pratos-grid"); liberarSkel("pratos-destaque");
-  }
-  function abrirPrato(id) {
-    if (typeof PRATOS === "undefined") return;
-    const p = PRATOS.find((x) => x.id === id); if (!p) return;
-    const dialog = $("#prato-dialog"); const box = $("#prato-dialog-conteudo"); if (!dialog || !box) return;
-    const fav = getFavs().includes(p.id);
-    const fechar = el("button", { class: "btn btn-outline btn-sm fechar", type: "button" }, ["Fechar ✕"]);
-    fechar.addEventListener("click", () => dialog.close());
-    const favBtn = el("button", { class: "btn btn-sm " + (fav ? "btn-primary" : "btn-outline"), type: "button" }, [fav ? "♥ Favoritado" : "♡ Favoritar"]);
-    favBtn.addEventListener("click", () => { toggleFav(p.id); dialog.close(); });
-    box.innerHTML = "";
-    box.append(
-      fechar,
-      ...(p.foto ? [el("img", { class: "prato-dialog-foto", src: p.foto, alt: "Foto de " + p.nome })] : []),
-      el("p", { class: "eyebrow" }, [p.cozinha + " · " + p.sabor]),
-      el("h2", { id: "dialog-titulo" }, [p.nome]),
-      el("p", { class: "muted" }, [p.tempo + " min · " + p.dificuldade + " · " + p.kcal + " kcal aprox. por porção"]),
-      el("div", { class: "tags", style: "margin-bottom:12px" }, p.tags.map((t) => el("span", { class: "tag-sm" }, [t]))),
-      ...(p.ref ? [el("p", null, [el("span", { class: "ref-chip" }, ["★ Inspiração: " + p.ref])])] : []),
-      ...macroBarraHTML(p),
-      el("h3", { style: "margin-top:18px" }, ["Ingredientes"]),
-      lista(p.ingredientes),
-      el("h3", { style: "margin-top:16px" }, ["Modo de preparo"]),
-      el("ol", { class: "passos" }, p.preparo.map((t) => el("li", null, [t]))),
-      el("h3", { style: "margin-top:16px" }, ["Conceitos neste prato"]),
-      el("div", { class: "tags" }, p.conceitos.map((cid) => {
-        const l = el("a", { class: "tag-sm red", href: "#aprender" }, [nomeConceito(cid) + " →"]);
-        l.addEventListener("click", () => { const i = CONCEITOS.findIndex((c) => c.id === cid); if (i >= 0) { conceitoAtual = i; renderConceitoDetalhe(); } dialog.close(); });
-        return l;
-      })),
-      el("p", { class: "nota", style: "margin-top:14px" }, ["Valores aproximados por porção, para aprendizado e comparação. Ajuste porções ao seu contexto."]),
-      el("div", { class: "acoes" }, [favBtn, el("a", { class: "btn btn-navy btn-sm", href: "#montador-titulo", onclick: "document.getElementById('prato-dialog').close()" }, ["Montar versão minha →"])])
-    );
-    fadeInImg(box.querySelector(".prato-dialog-foto"));
-    if (typeof dialog.showModal === "function") dialog.showModal(); else dialog.setAttribute("open", "");
-  }
-
-  // ---------- montador de prato ----------
-  let montadorEscolha = {};
-  function montadorDefaults() {
-    montadorEscolha = {};
-    if (typeof MONTE_GRUPOS === "undefined") return;
-    MONTE_GRUPOS.forEach((g) => { montadorEscolha[g.id] = g.id === "gordura" ? Math.max(0, g.opcoes.length - 1) : 0; });
-  }
-  function totaisMontador() {
-    const t = { kcal: 0, p: 0, c: 0, g: 0, itens: [] };
-    if (typeof MONTE_GRUPOS === "undefined") return t;
-    MONTE_GRUPOS.forEach((grupo) => {
-      const op = grupo.opcoes[montadorEscolha[grupo.id]];
-      if (!op || op.kcal === 0) return;
-      t.kcal += op.kcal; t.p += op.p; t.c += op.c; t.g += op.g; t.itens.push(op.nome);
-    });
-    return t;
-  }
-  function atualizarResumo() {
-    const t = totaisMontador();
-    const set = (sel, v) => { const n = $(sel); if (n) n.textContent = v; };
-    set("#tot-kcal", t.kcal); set("#tot-p", t.p + " g"); set("#tot-c", t.c + " g"); set("#tot-g", t.g + " g");
-    const ul = $("#resumo-lista");
-    if (ul) { ul.innerHTML = ""; t.itens.forEach((n) => ul.append(el("li", null, [n]))); }
-    const nomeInput = $("#nome-meu-prato");
-    set("#resumo-nome-mini", (nomeInput && nomeInput.value.trim()) || "Meu prato");
-  }
-  function renderMontador() {
-    const box = $("#montador-grupos"); if (!box || typeof MONTE_GRUPOS === "undefined") return;
-    box.innerHTML = "";
-    MONTE_GRUPOS.forEach((grupo, gi) => {
-      const ops = el("div", { class: "opcoes", role: "group", "aria-label": grupo.titulo });
-      grupo.opcoes.forEach((op, oi) => {
-        const b = el("button", { class: "opcao" + (montadorEscolha[grupo.id] === oi ? " ativo" : ""), type: "button", "aria-pressed": String(montadorEscolha[grupo.id] === oi) }, [
-          op.nome,
-          el("small", null, [op.kcal ? op.kcal + " kcal · P" + op.p + " C" + op.c + " G" + op.g : "sem calorias"])
-        ]);
-        b.addEventListener("click", () => {
-          montadorEscolha[grupo.id] = oi;
-          ops.querySelectorAll(".opcao").forEach((btn, bi) => {
-            btn.classList.toggle("ativo", bi === oi);
-            btn.setAttribute("aria-pressed", String(bi === oi));
-          });
-          atualizarResumo();
-        });
-        ops.append(b);
-      });
-      box.append(el("div", { class: "grupo-monte" }, [
-        el("h3", null, [el("span", { class: "num" }, [String(gi + 1)]), grupo.titulo + " ", el("span", { class: "muted pequeno", style: "font-weight:500" }, ["— " + grupo.ajuda])]),
-        ops
-      ]));
-    });
-    liberarSkel("montador-grupos");
-  }
-  function getMeusPratos() { return store.get("healthmeta_meus_pratos", []); }
-  function renderMeusPratos() {
-    const box = $("#meus-pratos-lista"); if (!box) return;
-    const meus = getMeusPratos(); box.innerHTML = "";
-    if (!meus.length) return;
-    box.append(el("h2", { class: "secao-titulo" }, ["Meus pratos montados"]));
-    meus.slice().reverse().forEach((m, revIdx) => {
-      const idx = meus.length - 1 - revIdx;
-      const remover = el("button", { class: "btn btn-outline btn-sm", type: "button" }, ["Remover"]);
-      remover.addEventListener("click", () => { const l = getMeusPratos(); l.splice(idx, 1); store.set("healthmeta_meus_pratos", l); renderMeusPratos(); });
-      box.append(el("div", { class: "meu-prato-item" }, [
-        el("div", null, [el("strong", null, [m.nome]), el("small", null, [m.itens.join(" · ")])]),
-        el("span", { class: "tag" }, [m.kcal + " kcal"]),
-        remover
-      ]));
-    });
-  }
-  function salvarMeuPrato() {
-    const t = totaisMontador();
-    const input = $("#nome-meu-prato");
-    const nome = (input && input.value.trim()) || ("Meu prato: " + t.itens.slice(0, 2).join(" + "));
-    const lista = getMeusPratos();
-    lista.push({ nome, itens: t.itens, kcal: t.kcal, p: t.p, c: t.c, g: t.g, ts: Date.now() });
-    store.set("healthmeta_meus_pratos", lista);
-    const msg = $("#msg-meu-prato");
-    if (msg) msg.textContent = "✓ “" + nome + "” salvo abaixo. Bom apetite!";
-    if (input) input.value = "";
-    atualizarResumo(); renderMeusPratos();
-  }
-  function montarPratosUI() {
-    if (typeof PRATOS === "undefined") return;
-    const sel = $("#filtro-cozinha");
-    if (sel) { [...new Set(PRATOS.map((p) => p.cozinha))].forEach((c) => sel.append(el("option", { value: c }, [c]))); }
-    ["filtro-busca", "filtro-cozinha", "filtro-tempo"].forEach((id) => {
-      const n = document.getElementById(id);
-      if (n) n.addEventListener("input", aplicarFiltros);
-    });
-    $$("#filtro-restricoes .chip-check").forEach((b) => b.addEventListener("click", () => {
-      b.setAttribute("aria-pressed", String(b.classList.toggle("ativo")));
-      aplicarFiltros();
-    }));
-    const limpar = $("#limpar-filtros");
-    if (limpar) limpar.addEventListener("click", () => {
-      const b = $("#filtro-busca"); if (b) b.value = "";
-      const c = $("#filtro-cozinha"); if (c) c.value = "";
-      const t = $("#filtro-tempo"); if (t) t.value = "0"; $$("#filtro-restricoes .chip-check").forEach((x) => { x.classList.remove("ativo"); x.setAttribute("aria-pressed", "false"); }); aplicarFiltros();
-    });
-    montadorDefaults(); renderMontador(); atualizarResumo(); renderMeusPratos(); aplicarFiltros();
-    const salvar = $("#salvar-meu-prato");
-    if (salvar) salvar.addEventListener("click", salvarMeuPrato);
-    const nomeInput = $("#nome-meu-prato");
-    if (nomeInput) nomeInput.addEventListener("input", atualizarResumo);
-    const dialog = $("#prato-dialog");
-    if (dialog) dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
-  }
-
-  // ---------- bebidas ----------
-  function cardBebida(b, rec) {
-    const nutri = el("div", { class: "bebida-nutri" }, [
-      el("div", null, [el("b", null, [b.kcal]), el("span", null, [b.porcao])]),
-      el("div", null, [el("b", null, [b.acucar]), el("span", null, ["açúcar"])]),
-      el("div", null, [el("b", null, [b.cafeina]), el("span", null, ["cafeína"])])
-    ]);
-    const corpo = el("div", { class: "bebida-corpo" }, [
-      el("span", { class: "tag" }, [b.tipo]),
-      ...(rec ? [el("span", { class: "tag-sm red", style: "width:fit-content" }, ["★ Recomendada para sua faixa de IMC"])] : []),
-      el("h3", null, [b.nome]),
-      el("p", null, [b.resumo]),
-      nutri,
-      el("div", null, [el("strong", { style: "color:var(--navy)" }, ["Por que vale: "]), el("span", { class: "muted" }, [b.beneficios.join(" · ")])]),
-      el("p", { class: "atencao" }, ["Atenção: " + b.atencao]),
-      el("p", { class: "dica-beb" }, ["Dica: " + b.dica])
-    ]);
-    const partes = [];
-    if (b.foto) partes.push(el("img", { class: "bebida-foto", src: b.foto, alt: "Foto de " + b.nome, loading: "lazy" }));
-    partes.push(corpo);
-    const card = el("article", { class: "card bebida-card" }, partes);
-    fadeInImg(card.querySelector("img"));
-    return card;
-  }
-  // veredito curto da tabela: 1ª frase do resumo (máx. ~90 caracteres) ou o tipo
-  function vereditoBebida(b) {
-    const resumo = String(b.resumo || "").trim();
-    if (!resumo || resumo.length < 40) return b.tipo;
-    let frase = resumo.split(". ")[0].trim();
-    if (!/[.!?]$/.test(frase)) frase += ".";
-    if (frase.length > 90) frase = frase.slice(0, 89).trimEnd() + "…";
-    return frase;
-  }
-  function montarTabelaBebidas() {
-    const corpo = document.getElementById("tabela-bebidas-corpo");
-    if (!corpo || typeof BEBIDAS === "undefined") return;
-    corpo.textContent = "";
-    BEBIDAS.forEach((b) => {
-      const tr = document.createElement("tr");
-      [b.nome, b.porcao, b.kcal, b.acucar, b.cafeina, vereditoBebida(b)].forEach((valor) => {
-        const td = document.createElement("td");
-        td.textContent = valor;
-        tr.appendChild(td);
-      });
-      corpo.appendChild(tr);
-    });
-  }
-  function montarBebidas() {
-    if (typeof BEBIDAS === "undefined") return;
-    const info = ultimoIMCInfo(); const chave = info ? info.chave : null;
-    const ordenadas = chave ? [...BEBIDAS].sort((a, b) => scoreBebida(b, chave) - scoreBebida(a, chave)) : [...BEBIDAS];
-    const grid = $("#bebidas-grid");
-    if (grid) { grid.innerHTML = ""; ordenadas.forEach((b) => grid.append(cardBebida(b, recomendadoBebida(b, chave)))); }
-    const dest = $("#bebidas-destaque");
-    if (dest) {
-      dest.innerHTML = "";
-      const destaques = chave
-        ? ordenadas.filter((b) => b.id !== "refrigerante").slice(0, 3)
-        : BEBIDAS.filter((b) => ["agua-aromatizada", "suco-verde", "cha-hibisco"].includes(b.id));
-      destaques.forEach((b) => dest.append(cardBebida(b, recomendadoBebida(b, chave))));
-    }
-    liberarSkel("bebidas-grid"); liberarSkel("bebidas-destaque");
-    montarTabelaBebidas();
-  }
-
-  // ---------- referências ----------
-  function montarReferencias() {
-    if (typeof REFERENCIAS === "undefined") return;
-    const grid = $("#referencias-grid"); if (!grid) return;
-    grid.innerHTML = "";
-    REFERENCIAS.forEach((r) => {
-      grid.append(el("article", { class: "card dica ref-card" }, [
-        el("span", { class: "tag" }, [r.rotulo]),
-        el("h3", null, [r.nome]),
-        el("p", { class: "eyebrow", style: "color:var(--muted)" }, [r.org]),
-        el("p", null, [r.texto]),
-        el("a", { href: r.link, target: "_blank", rel: "noopener", class: "link-topico" }, ["Conhecer a fonte →"])
-      ]));
-    });
-    liberarSkel("referencias-grid");
-  }
-
-  // ---------- frutas: escolher, comparar e calcular a porção ----------
-  let frutaSelId = "banana";
-  let frutaGramas = 118;
-  let frutaCategoria = "todas";
-  let frutaOrdem = "nome";
-  const VD = { vitC: 45, potassio: 3500, folato: 240, calcio: 1000, ferro: 14 };
-  function frutasDisponiveis() { return typeof FRUTAS !== "undefined" ? FRUTAS : []; }
-  function frutaAtual() { return frutasDisponiveis().find((f) => f.id === frutaSelId) || frutasDisponiveis()[0]; }
-  function getFrutaFavs() { return store.get("healthmeta_frutas_fav", []); }
-  function toggleFrutaFav(id) {
-    let favs = getFrutaFavs();
-    favs = favs.includes(id) ? favs.filter((x) => x !== id) : [...favs, id];
-    store.set("healthmeta_frutas_fav", favs);
-    renderFrutasGrid(); renderFrutaDetalhe();
-  }
-  function nomeCategoriaFruta(id) {
-    const c = (typeof FRUTA_CATEGORIAS !== "undefined" ? FRUTA_CATEGORIAS : []).find((x) => x.id === id);
-    return c ? c.nome : id;
-  }
-  function filtrarFrutas() {
-    const buscaEl = $("#fruta-busca");
-    const busca = buscaEl ? buscaEl.value.toLowerCase().trim() : "";
-    const favs = getFrutaFavs();
-    let listaFr = frutasDisponiveis().filter((f) => {
-      if (frutaCategoria === "favoritas" && !favs.includes(f.id)) return false;
-      if (frutaCategoria !== "todas" && frutaCategoria !== "favoritas" && !f.categorias.includes(frutaCategoria)) return false;
-      if (busca && !(f.nome + " " + f.categorias.map(nomeCategoriaFruta).join(" ") + " " + f.beneficios.join(" ")).toLowerCase().includes(busca)) return false;
-      return true;
-    });
+  function renderFrutaLista() {
+    const q = norm(frutaEst.busca.trim());
+    let lista = FRUTAS.filter((f) => (!frutaEst.cat || f.categorias.includes(frutaEst.cat)) && (!q || norm(f.nome).includes(q)));
     const ord = {
       nome: (a, b) => a.nome.localeCompare(b.nome, "pt-BR"),
-      "kcal-asc": (a, b) => a.kcal - b.kcal,
-      "kcal-desc": (a, b) => b.kcal - a.kcal,
+      kcal: (a, b) => a.kcal - b.kcal,
       fibra: (a, b) => b.fibra - a.fibra,
-      vitc: (a, b) => b.vitC - a.vitC
-    };
-    listaFr = [...listaFr].sort(ord[frutaOrdem] || ord.nome);
-    return listaFr;
+      ig: (a, b) => a.ig - b.ig
+    }[frutaEst.ordem];
+    lista = lista.slice().sort(ord);
+    const ul = $("#frutaLista");
+    if (!lista.length) { ul.replaceChildren(h("li", { class: "muted", style: "padding:16px 0" }, "Nenhuma fruta encontrada.")); return; }
+    ul.replaceChildren(...lista.map((f) => h("li", null,
+      h("button", { type: "button", "aria-current": f.id === frutaEst.id ? "true" : null, onclick: () => selecionarFruta(f.id) },
+        h("img", { class: "fl-thumb", src: f.foto, alt: "", width: 44, height: 44, loading: "lazy", onload: fadeIn, onerror: hideImg }),
+        h("span", { class: "fl-name" }, f.nome),
+        h("span", { class: "fl-kcal" }, f.kcal + " kcal/100 g")))));
   }
-  function limparNum(n) { return (Math.round(n * 10) / 10).toLocaleString("pt-BR", { maximumFractionDigits: 1 }); }
-  function cardFruta(f) {
-    const fav = getFrutaFavs().includes(f.id);
-    const sel = f.id === frutaSelId;
-    const selBtn = el("button", { class: "fruta-card-sel", type: "button", "aria-pressed": String(sel) }, [
-      el("img", { class: "fruta-foto", src: f.foto, alt: "Foto de " + f.nome.toLowerCase(), loading: "lazy" }),
-      el("span", { class: "fruta-card-corpo" }, [
-        el("span", { class: "fruta-card-nome" }, [f.nome]),
-        el("span", { class: "fruta-card-kcal" }, [f.kcal + " kcal", el("small", null, [" / 100 g"])]),
-        el("span", { class: "fruta-card-cat" }, [f.categorias.map(nomeCategoriaFruta).join(" · ")])
-      ])
-    ]);
-    selBtn.addEventListener("click", () => selecionarFruta(f.id, true));
-    fadeInImg(selBtn.querySelector("img"));
-    const favBtn = el("button", {
-      class: "fruta-card-fav" + (fav ? " on" : ""),
-      type: "button",
-      "aria-pressed": String(fav),
-      "data-fid": f.id,
-      "aria-label": (fav ? "Remover " : "Salvar ") + f.nome + (fav ? " dos favoritos" : " nos favoritos")
-    }, [fav ? "♥" : "♡"]);
-    favBtn.addEventListener("click", (ev) => {
-      ev.stopPropagation();
-      toggleFrutaFav(f.id);
-      const novo = document.querySelector('.fruta-card-fav[data-fid="' + f.id + '"]');
-      if (novo) novo.focus();
-    });
-    return el("article", { class: "fruta-card" + (sel ? " ativo" : "") }, [selBtn, favBtn]);
-  }
-  function renderFrutasGrid() {
-    const grid = $("#frutas-grid"); if (!grid) return;
-    const listaFr = filtrarFrutas();
-    grid.innerHTML = "";
-    if (!listaFr.length) {
-      grid.append(el("div", { class: "card vazio-filtros" }, [
-        el("h3", null, ["Nenhuma fruta por aqui"]),
-        el("p", null, ["Tente outra busca ou limpe o filtro de categoria."])
-      ]));
-    } else {
-      listaFr.forEach((f) => grid.append(cardFruta(f)));
-    }
-    const cont = $("#frutas-contagem");
-    if (cont) cont.textContent = listaFr.length + " de " + frutasDisponiveis().length + " frutas" + (getFrutaFavs().length ? " · ♥ " + getFrutaFavs().length + " favorita(s)" : "");
-    $$("#fruta-categorias .chip-check").forEach((b) => {
-      const ativo = b.dataset.c === frutaCategoria;
-      b.classList.toggle("ativo", ativo);
-      b.setAttribute("aria-pressed", String(ativo));
-    });
-  }
-  function selecionarFruta(id, rolar) {
-    const f = frutasDisponiveis().find((x) => x.id === id); if (!f) return;
-    frutaSelId = id;
-    frutaGramas = f.porcaoG;
-    renderFrutasGrid(); renderFrutaDetalhe(); renderFrutaRanking();
-    if (rolar) {
-      const d = $("#fruta-detalhe");
-      if (d && window.innerWidth <= 960) d.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-  }
-  let ultimoAnuncioFruta = "";
-  function anunciarFruta(f, fat) {
-    const box = $("#fruta-resumo-vivo"); if (!box) return;
-    const texto = frutaGramas + " g de " + f.nome.toLowerCase() + ": " + Math.round(f.kcal * fat) + " kcal, fibra " + limparNum(f.fibra * fat) + " g.";
-    if (texto === ultimoAnuncioFruta) return;
-    ultimoAnuncioFruta = texto;
-    box.textContent = texto;
-  }
-  function atualizarNumerosFruta() {
-    const box = $("#fruta-detalhe"); if (!box) return;
-    const f = frutaAtual(); if (!f) return;
-    const fat = frutaGramas / 100;
-    const kcal = Math.round(f.kcal * fat);
-    const carbos = f.c * fat;
-    const cg = Math.round((f.ig * carbos) / 100);
-    const cgRotulo = cg <= 10 ? "baixa" : cg <= 19 ? "moderada" : "alta";
-    const pk = f.p * fat * 4, ck = carbos * 4, gk = f.g * fat * 9;
-    const totMacro = pk + ck + gk || 1;
-    const pct = (v) => Math.round((v / totMacro) * 100);
-    const camin = Math.max(1, Math.round(kcal / 4.2));
-    const boxes = box.querySelectorAll(".fruta-nutri-box b");
-    const vals = [kcal + " kcal", limparNum(f.p * fat) + " g", limparNum(carbos) + " g", limparNum(f.g * fat) + " g", limparNum(f.fibra * fat) + " g", limparNum(f.acucar * fat) + " g"];
-    boxes.forEach((bEl, i) => { if (vals[i]) bEl.textContent = vals[i]; });
-    const bars = box.querySelectorAll(".fruta-macro-barra i");
-    const widths = [pct(pk), pct(ck), pct(gk)];
-    bars.forEach((bEl, i) => { if (widths[i] !== undefined) bEl.style.width = widths[i] + "%"; });
-    const leg = box.querySelectorAll(".macro-legenda b");
-    const legVals = [pct(pk) + "%", pct(ck) + "%", pct(gk) + "%"];
-    leg.forEach((bEl, i) => { if (legVals[i]) bEl.textContent = legVals[i]; });
-    const aguaP = box.querySelector(".fruta-detalhe-card > p.muted");
-    if (aguaP) aguaP.textContent = "Água: " + limparNum(f.agua * fat) + " g de " + frutaGramas + " g · Carga glicêmica da porção: " + cg + " (" + cgRotulo + ") · Equivale a ≈" + camin + " min de caminhada moderada (adulto de 70 kg, estimativa).";
-    const microsDados = [
-      [f.vitC * fat, VD.vitC, "mg"], [f.potassio * fat, VD.potassio, "mg"],
-      [f.folato * fat, VD.folato, "mcg"], [f.calcio * fat, VD.calcio, "mg"]
-    ];
-    box.querySelectorAll(".fruta-micro").forEach((mEl, i) => {
-      const d = microsDados[i]; if (!d) return;
-      const bEl = mEl.querySelector(".fruta-micro-topo b");
-      const iEl = mEl.querySelector(".fruta-micro-barra i");
-      if (bEl) bEl.textContent = limparNum(d[0]) + " " + d[2] + " (" + Math.round(d[0] / d[1] * 100) + "% VD)";
-      if (iEl) iEl.style.width = Math.min(100, Math.round(d[0] / d[1] * 100)) + "%";
-    });
-    anunciarFruta(f, fat);
+  function selecionarFruta(id) {
+    frutaEst.id = id;
+    frutaEst.grams = null;
+    history.replaceState(null, "", "#frutas/" + id);
+    renderFrutaLista();
+    renderFrutaDetalhe();
   }
   function renderFrutaDetalhe() {
-    const box = $("#fruta-detalhe"); if (!box) return;
-    const f = frutaAtual(); if (!f) return;
-    const fat = frutaGramas / 100;
-    const kcal = Math.round(f.kcal * fat);
-    const carbos = f.c * fat;
-    const cg = Math.round((f.ig * carbos) / 100);
-    const cgRotulo = cg <= 10 ? "Baixa" : cg <= 19 ? "Moderada" : "Alta";
-    const pk = f.p * fat * 4, ck = carbos * 4, gk = f.g * fat * 9;
-    const totMacro = pk + ck + gk || 1;
-    const pct = (v) => Math.round((v / totMacro) * 100);
-    const fav = getFrutaFavs().includes(f.id);
-    const favBtn = el("button", { class: "fav-btn" + (fav ? " ativo" : ""), type: "button", "aria-label": fav ? "Desfavoritar fruta" : "Favoritar fruta" }, [fav ? "♥" : "♡"]);
-    favBtn.addEventListener("click", () => toggleFrutaFav(f.id));
-    const range = el("input", { type: "range", id: "fruta-range", min: "10", max: "400", step: "5", value: String(frutaGramas), "aria-label": "Gramas da porção" });
-    range.addEventListener("input", () => {
-      frutaGramas = Number(range.value);
-      const numEl = box.querySelector("#fruta-gramas");
-      if (numEl) numEl.value = String(frutaGramas);
-      atualizarNumerosFruta();
-    });
-    range.addEventListener("change", () => { frutaGramas = Number(range.value); renderFrutaDetalhe(); });
-    const num = el("input", { type: "number", id: "fruta-gramas", min: "5", max: "600", step: "5", value: String(frutaGramas), "aria-label": "Gramas da porção" });
-    num.addEventListener("change", () => {
-      const v = Math.max(5, Math.min(600, Number(num.value) || f.porcaoG));
-      frutaGramas = v; renderFrutaDetalhe();
-    });
-    const btn100 = el("button", { class: "tag-sm", type: "button" }, ["100 g"]);
-    btn100.addEventListener("click", () => { frutaGramas = 100; renderFrutaDetalhe(); });
-    const btnPadrao = el("button", { class: "tag-sm", type: "button" }, [f.porcaoRotulo + " (" + f.porcaoG + " g)"]);
-    btnPadrao.addEventListener("click", () => { frutaGramas = f.porcaoG; renderFrutaDetalhe(); });
-    const porcaoBtns = el("div", { class: "fruta-porcao-btns" }, [btn100, btnPadrao]);
-    const nutriBox = (b, s) => el("div", { class: "fruta-nutri-box" }, [el("b", null, [b]), el("span", null, [s])]);
-    const micros = [
-      ["Vitamina C", f.vitC * fat, VD.vitC, "mg"],
-      ["Potássio", f.potassio * fat, VD.potassio, "mg"],
-      ["Folato", f.folato * fat, VD.folato, "mcg"],
-      ["Cálcio", f.calcio * fat, VD.calcio, "mg"]
-    ].map(([nomeM, v, vd, un]) =>
-      el("div", { class: "fruta-micro" }, [
-        el("div", { class: "fruta-micro-topo" }, [el("span", null, [nomeM]), el("b", null, [limparNum(v) + " " + un + " (" + Math.round(v / vd * 100) + "% VD)"])]),
-        el("div", { class: "fruta-micro-barra" }, [el("i", { style: "width:" + Math.min(100, Math.round(v / vd * 100)) + "%" })])
-      ])
+    const f = FRUTAS.find((x) => x.id === frutaEst.id) || FRUTAS[0];
+    frutaEst.id = f.id;
+    if (frutaEst.grams == null) frutaEst.grams = f.porcaoG;
+    const favs = store.get(KEYS.favFrutas, []);
+    const isFav = favs.includes(f.id);
+    const g = frutaEst.grams;
+    $("#frutaDetalhe").replaceChildren(
+      h("div", { class: "fd-head" },
+        h("div", null, h("h2", null, f.nome)),
+        h("button", { type: "button", class: "fav-btn", "aria-pressed": isFav ? "true" : "false", onclick: () => alternarFavFruta(f.id) }, isFav ? "Nos favoritos" : "Favoritar")),
+      h("p", { class: "fd-frase" }, f.frase),
+      h("div", { class: "media fd-photo" }, h("img", { src: f.foto, alt: f.nome, width: 800, height: 450, onload: fadeIn, onerror: hideImg })),
+      h("div", { class: "porcao" },
+        h("div", { class: "porcao-row" },
+          h("label", { for: "gRange" }, "Quantidade"),
+          h("input", { id: "gRange", type: "range", min: 10, max: 500, step: 5, value: g, "aria-describedby": "gHint" }),
+          h("input", { id: "gNum", type: "number", min: 1, max: 1000, step: 1, value: g, "aria-label": "Gramas" }),
+          h("span", null, "g")),
+        h("div", { class: "porcao-row" },
+          h("button", { type: "button", class: "btn btn-ghost btn-sm", id: "gRef" }, "Usar a porção de referência"),
+          h("span", { class: "porcao-hint", id: "gHint" }, "Referência: " + f.porcaoRotulo + " (" + f.porcaoG + " g)."))),
+      h("div", { id: "frutaValores" }),
+      h("div", { class: "fd-cols" },
+        h("div", null, h("h3", null, "Benefícios"), h("ul", null, f.beneficios.map((b) => h("li", null, b)))),
+        h("div", null, h("h3", null, "Na escolha e no preparo"), h("p", null, f.dica))),
+      h("p", { class: "fd-note alert" }, f.atencao),
+      h("p", { class: "fd-note" }, "Safra: " + f.safra + ". Índice glicêmico " + f.ig + ", classificado como " + f.igRotulo.toLowerCase() + ".")
     );
-    const macroBarra = el("div", { class: "macro-barra fruta-macro-barra" }, [
-      el("i", { style: "width:" + pct(pk) + "%;background:#2F7D4F" }),
-      el("i", { style: "width:" + pct(ck) + "%;background:#D9A441" }),
-      el("i", { style: "width:" + pct(gk) + "%;background:#E0312D" })
-    ]);
-    const camin = Math.max(1, Math.round(kcal / 4.2));
-    box.innerHTML = "";
-    box.append(el("article", { class: "card fruta-detalhe-card" }, [
-      el("div", { class: "fruta-detalhe-topo" }, [
-        el("img", { class: "fruta-detalhe-foto", src: f.foto, alt: "Foto de " + f.nome.toLowerCase() }),
-        el("div", { class: "fruta-detalhe-titulo" }, [
-          el("h2", null, [f.nome]),
-          el("p", { class: "muted" }, [f.frase]),
-          el("div", { class: "tags" }, [
-            el("span", { class: "tag-sm" }, [f.categorias.map(nomeCategoriaFruta).join(" · ")]),
-            el("span", { class: "tag-sm" }, ["Safra: " + f.safra]),
-            el("span", { class: "tag-sm red" }, ["IG " + f.igRotulo + " (~" + f.ig + ")"])
-          ])
-        ]),
-        favBtn
-      ]),
-      el("div", { class: "fruta-porcao" }, [
-        el("div", { class: "fruta-porcao-label" }, [el("strong", null, ["Sua porção"]), el("span", { class: "muted pequeno" }, ["≈ " + f.porcaoRotulo])]),
-        el("div", { class: "fruta-porcao-ctrl" }, [
-          range,
-          el("label", { class: "fruta-gramas-label" }, [num, el("span", null, ["g"])]),
-          porcaoBtns
-        ])
-      ]),
-      el("div", { class: "fruta-nutri-grid" }, [
-        nutriBox(String(kcal) + " kcal", "energia"),
-        nutriBox(limparNum(f.p * fat) + " g", "proteína"),
-        nutriBox(limparNum(carbos) + " g", "carboidrato"),
-        nutriBox(limparNum(f.g * fat) + " g", "gordura"),
-        nutriBox(limparNum(f.fibra * fat) + " g", "fibra"),
-        nutriBox(limparNum(f.acucar * fat) + " g", "açúcar natural")
-      ]),
-      el("h3", { class: "fruta-sub" }, ["De onde vêm as calorias?"]),
-      macroBarra,
-      el("div", { class: "macro-legenda" }, [
-        el("span", null, ["Proteína ", el("b", null, [pct(pk) + "%"])]),
-        el("span", null, ["Carboidrato ", el("b", null, [pct(ck) + "%"])]),
-        el("span", null, ["Gordura ", el("b", null, [pct(gk) + "%"])])
-      ]),
-      el("p", { class: "muted pequeno", style: "margin-top:8px" }, [
-        "Água: " + limparNum(f.agua * fat) + " g de " + frutaGramas + " g · Carga glicêmica da porção: " + cg + " (" + cgRotulo.toLowerCase() + ") · Equivale a ≈" + camin + " min de caminhada moderada (adulto de 70 kg, estimativa)."
-      ]),
-      el("h3", { class: "fruta-sub" }, ["Micronutrientes na porção"]),
-      el("div", { class: "fruta-micros" }, micros),
-      el("h3", { class: "fruta-sub" }, ["Por que vale a pena"]),
-      el("ul", { class: "lista" }, f.beneficios.map((t) => el("li", null, [t]))),
-      el("p", { class: "dica-beb" }, ["Como escolher e comer: " + f.dica]),
-      el("p", { class: "atencao" }, ["Atenção: " + f.atencao]),
-      el("p", { class: "nota" }, ["Valores aproximados por 100 g (TBCA/USDA), calculados para a sua porção. % VD = valores diários de referência para adultos (ANVISA). Não substitui orientação de nutricionista."]),
-      el("div", { class: "acoes", style: "margin-top:10px" }, [
-        el("a", { class: "btn btn-primary btn-sm", href: "#pratos" }, ["Ver pratos com frutas →"]),
-        el("a", { class: "btn btn-outline btn-sm", href: "#bebidas" }, ["Comparar com bebidas →"])
-      ])
-    ]));
-    anunciarFruta(f, fat);
-    fadeInImg(box.querySelector("img"));
+    const range = $("#gRange"), num = $("#gNum");
+    const setG = (v) => {
+      const n = Math.min(1000, Math.max(1, Math.round(Number(v) || f.porcaoG)));
+      frutaEst.grams = n;
+      range.value = Math.min(500, n); num.value = n;
+      renderValores(f, n);
+    };
+    range.addEventListener("input", (e) => setG(e.target.value));
+    num.addEventListener("change", (e) => setG(e.target.value));
+    $("#gRef").addEventListener("click", () => setG(f.porcaoG));
+    renderValores(f, g);
   }
-  function renderFrutaRanking() {
-    const box = $("#fruta-ranking"); if (!box) return;
-    const ordenadas = [...frutasDisponiveis()].sort((a, b) => a.kcal - b.kcal);
-    const max = Math.max(...ordenadas.map((f) => f.kcal), 1);
-    box.innerHTML = "";
-    ordenadas.forEach((f) => {
-      const sel = f.id === frutaSelId;
-      const row = el("button", { class: "ranking-row" + (sel ? " ativo" : ""), type: "button", "aria-pressed": String(sel) }, [
-        el("img", { class: "ranking-foto", src: f.foto, alt: "", loading: "lazy" }),
-        el("span", { class: "ranking-nome" }, [f.nome]),
-        el("span", { class: "ranking-barra" }, [el("i", { style: "width:" + Math.max(6, Math.round(f.kcal / max * 100)) + "%;background:linear-gradient(90deg," + f.cor + ")" })]),
-        el("b", { class: "ranking-kcal" }, [f.kcal + " kcal"])
-      ]);
-      row.addEventListener("click", () => selecionarFruta(f.id, true));
-      fadeInImg(row.querySelector("img"));
-      box.append(row);
-    });
+  function renderValores(f, g) {
+    const k = g / 100;
+    const v = (x) => x * k;
+    $("#frutaValores").replaceChildren(
+      h("dl", { class: "nutri-big" },
+        h("div", null, h("dt", null, "Calorias"), h("dd", null, Math.round(f.kcal * k) + " kcal")),
+        h("div", null, h("dt", null, "Carboidrato"), h("dd", null, fmt(v(f.c), 1) + " g")),
+        h("div", null, h("dt", null, "Fibra"), h("dd", null, fmt(v(f.fibra), 1) + " g")),
+        h("div", null, h("dt", null, "Açúcar"), h("dd", null, fmt(v(f.acucar), 1) + " g"))),
+      h("dl", { class: "nutri" },
+        [
+          ["Proteína", v(f.p), "g"], ["Gordura", v(f.g), "g"], ["Água", v(f.agua), "g"],
+          ["Vitamina C", v(f.vitC), "mg"], ["Potássio", v(f.potassio), "mg"], ["Folato", v(f.folato), "µg"],
+          ["Cálcio", v(f.calcio), "mg"], ["Ferro", v(f.ferro), "mg"]
+        ].map(([nome, val, un]) => h("div", null, h("dt", null, nome), h("dd", null, fmt(val, val < 10 ? 1 : 0) + " " + un)))));
   }
-  function montarFrutasDestaque() {
-    const dest = $("#frutas-destaque"); if (!dest) return;
-    dest.innerHTML = "";
-    ["banana", "morango", "mamao", "abacate"].forEach((id) => {
-      const f = frutasDisponiveis().find((x) => x.id === id); if (!f) return;
-      const card = el("a", { class: "card fruta-destaque-card", href: "#frutas/" + id }, [
-        el("img", { class: "fruta-destaque-foto", src: f.foto, alt: "Foto de " + f.nome.toLowerCase(), loading: "lazy" }),
-        el("span", { class: "fruta-destaque-corpo" }, [
-          el("h3", null, [f.nome]),
-          el("p", null, [f.frase]),
-          el("span", { class: "tag-sm red" }, [f.kcal + " kcal / 100 g · " + f.porcaoRotulo + " ≈ " + Math.round(f.kcal * f.porcaoG / 100) + " kcal"]),
-          el("span", { class: "link-topico" }, ["Calcular minha porção →"])
-        ])
-      ]);
-      fadeInImg(card.querySelector("img"));
-      dest.append(card);
-    });
-  }
-  function montarFrutas() {
-    if (!frutasDisponiveis().length) return;
-    const cats = $("#fruta-categorias");
-    if (cats && !cats.children.length) {
-      const mk = (id, nome) => {
-        const b = el("button", { class: "chip-check" + (id === frutaCategoria ? " ativo" : ""), type: "button", "data-c": id, "aria-pressed": String(id === frutaCategoria) }, [nome]);
-        b.addEventListener("click", () => { frutaCategoria = id; renderFrutasGrid(); });
-        return b;
-      };
-      cats.append(mk("todas", "Todas"), mk("favoritas", "♥ Favoritas"));
-      (typeof FRUTA_CATEGORIAS !== "undefined" ? FRUTA_CATEGORIAS : []).forEach((c) => cats.append(mk(c.id, c.nome)));
-    }
-    const busca = $("#fruta-busca");
-    if (busca) busca.addEventListener("input", renderFrutasGrid);
-    const ordem = $("#fruta-ordem");
-    if (ordem) ordem.addEventListener("change", () => { frutaOrdem = ordem.value; renderFrutasGrid(); });
-    const f0 = frutaAtual();
-    if (f0) frutaGramas = f0.porcaoG;
-    renderFrutasGrid(); renderFrutaDetalhe(); renderFrutaRanking(); montarFrutasDestaque();
-    liberarSkel("frutas-grid"); liberarSkel("fruta-detalhe");
+  function alternarFavFruta(id) {
+    const favs = store.get(KEYS.favFrutas, []);
+    const novo = favs.includes(id) ? favs.filter((x) => x !== id) : favs.concat(id);
+    store.set(KEYS.favFrutas, novo);
+    renderFrutaDetalhe();
   }
 
-  // ---------- inicialização ----------
-  function iniciarApp() {
-    montarConteudoEstatico();
-    montarConceitos();
-    montarFrutas();
-    montarPratosUI();
-    montarBebidas();
-    montarReferencias();
-    renderImcBanners();
-    $("#form-calc").addEventListener("submit", onCalcular);
-    $("#form-cadastrar").addEventListener("submit", onCadastrar);
-    $("#form-entrar").addEventListener("submit", onEntrar);
-    $("#logoutBtn").addEventListener("click", onSair);
-    const pBtn = $("#perfilBtn"), pMenu = $("#perfilMenu");
-    pBtn.addEventListener("click", (ev) => {
-      ev.stopPropagation();
-      const abrir = pMenu.hidden;
-      pMenu.hidden = !abrir;
-      pBtn.setAttribute("aria-expanded", String(abrir));
+  /* ---------- PRATOS ---------- */
+  const pratoEst = { busca: "", cozinha: "", tempo: 0, restr: new Set(), soFavs: false };
+  const sel = {};
+  let montagem = null;
+  function initPratos() {
+    const coz = $("#pratoCozinha");
+    [...new Set(PRATOS.map((p) => p.cozinha))].sort().forEach((c) => coz.append(h("option", { value: c }, c)));
+    $("#pratoBusca").addEventListener("input", (e) => { pratoEst.busca = e.target.value; renderPratosLista(); });
+    coz.addEventListener("change", (e) => { pratoEst.cozinha = e.target.value; renderPratosLista(); });
+    $("#pratoTempo").addEventListener("change", (e) => { pratoEst.tempo = Number(e.target.value); renderPratosLista(); });
+    $$("#pratoChips .chip[data-r]").forEach((b) => b.addEventListener("click", () => {
+      const r = b.dataset.r;
+      const ativo = b.getAttribute("aria-pressed") !== "true";
+      b.setAttribute("aria-pressed", ativo ? "true" : "false");
+      if (r === "favoritos") pratoEst.soFavs = ativo;
+      else if (ativo) pratoEst.restr.add(r); else pratoEst.restr.delete(r);
+      renderPratosLista();
+    }));
+    $("#pratoLimpar").addEventListener("click", () => {
+      pratoEst.busca = ""; pratoEst.cozinha = ""; pratoEst.tempo = 0; pratoEst.restr.clear(); pratoEst.soFavs = false;
+      $("#pratoBusca").value = ""; coz.value = ""; $("#pratoTempo").value = "0";
+      $$("#pratoChips .chip[data-r]").forEach((b) => b.setAttribute("aria-pressed", "false"));
+      renderPratosLista();
     });
-    pMenu.addEventListener("click", (ev) => { if (ev.target.closest("a")) fecharPerfil(); });
-    document.addEventListener("click", (ev) => { if (!$("#perfil").contains(ev.target)) fecharPerfil(); });
-    document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && !pMenu.hidden) { fecharPerfil(); pBtn.focus(); } });
-    $("#perfilSair").addEventListener("click", () => { fecharPerfil(); onSair(); });
-    const dlgApagar = $("#apagar-dialog");
-    $("#perfilApagar").addEventListener("click", () => {
-      fecharPerfil();
-      $("#form-apagar").reset();
-      $("#erro-apagar").hidden = true;
-      dlgApagar.showModal();
-      $("#apagar-senha").focus();
+    $("#salvarMeuPrato").addEventListener("click", salvarMeuPrato);
+    $("#meusPratos").addEventListener("click", (e) => {
+      const id = e.target.closest("[data-del]");
+      if (!id) return;
+      store.set(KEYS.meusPratos, store.get(KEYS.meusPratos, []).filter((x) => x.id !== id.dataset.del));
+      renderMeusPratos();
     });
-    $("#apagar-cancelar").addEventListener("click", () => dlgApagar.close());
-    $("#form-apagar").addEventListener("submit", (ev) => {
-      ev.preventDefault();
-      const u = usuarioAtual();
-      const users = store.get("healthmeta_users", {});
-      if (!u || !users[u.email]) { dlgApagar.close(); onSair(); return; }
-      if (users[u.email].senha !== $("#apagar-senha").value) {
-        const erro = $("#erro-apagar");
-        erro.textContent = "Senha incorreta. Tente de novo."; erro.hidden = false;
-        $("#apagar-senha").focus();
+    /* montador */
+    const form = $("#montadorForm");
+    form.replaceChildren(...MONTE_GRUPOS.map((g) => {
+      sel[g.id] = 0;
+      return h("fieldset", { class: "bgroup" },
+        h("legend", null, h("span", { class: "bg-titulo" }, g.titulo), h("span", { class: "bg-ajuda" }, g.ajuda)),
+        g.opcoes.map((o, i) => h("label", { class: "bopt" },
+          h("input", { type: "radio", name: g.id, value: i, checked: i === 0 ? true : null }),
+          h("span", { class: "bopt-nome" }, o.nome),
+          h("span", { class: "bopt-kcal" }, o.kcal + " kcal"))));
+    }));
+    form.addEventListener("change", (e) => {
+      if (e.target.name in sel) { sel[e.target.name] = Number(e.target.value); recalcMontador(); }
+    });
+    recalcMontador();
+  }
+  function renderPratos() {
+    renderPratosLista();
+    renderMeusPratos();
+    const s = imcSalvo();
+    const aviso = $("#pratosImc");
+    aviso.hidden = !s;
+    if (s) aviso.textContent = "Sua faixa de IMC: " + FAIXAS[s.chave].nome + ". " + GUIA_FAIXA[s.chave];
+  }
+  function renderPratosLista() {
+    const favs = store.get(KEYS.favPratos, []);
+    const s = imcSalvo();
+    const q = norm(pratoEst.busca.trim());
+    let lista = PRATOS.filter((p) =>
+      (!q || norm(p.nome + " " + p.cozinha + " " + p.sabor).includes(q)) &&
+      (!pratoEst.cozinha || p.cozinha === pratoEst.cozinha) &&
+      (!pratoEst.tempo || p.tempo <= pratoEst.tempo) &&
+      [...pratoEst.restr].every((r) => p.restricoes.includes(r)) &&
+      (!pratoEst.soFavs || favs.includes(p.id)));
+    const chave = s ? s.chave : null;
+    if (chave) lista = lista.map((p, i) => ({ p, i, sc: scorePrato(p, chave) }))
+      .sort((a, b) => b.sc - a.sc || a.i - b.i).map((x) => x.p);
+    $("#pratoContagem").textContent = "Mostrando " + lista.length + " de " + PRATOS.length + " pratos.";
+    const box = $("#pratoLista");
+    if (!lista.length) { box.replaceChildren(h("p", { class: "dish-empty" }, "Nenhum prato combina com esses filtros. Tente tirar algum deles.")); return; }
+    box.replaceChildren(...lista.map((p) => dishRow(p, { completo: true, destaque: recomendadoPrato(p, chave) })));
+  }
+  function recalcMontador() {
+    let kcal = 0, p = 0, c = 0, g = 0;
+    const nomes = [];
+    MONTE_GRUPOS.forEach((grupo) => {
+      const o = grupo.opcoes[sel[grupo.id]];
+      kcal += o.kcal; p += o.p; c += o.c; g += o.g;
+      nomes.push(grupo.titulo + ": " + o.nome);
+    });
+    const energia = p * 4 + c * 4 + g * 9 || 1;
+    $("#tKcal").textContent = Math.round(kcal);
+    $("#tP").textContent = fmt(p, 0) + " g";
+    $("#tC").textContent = fmt(c, 0) + " g";
+    $("#tG").textContent = fmt(g, 0) + " g";
+    const bar = $("#macroBar").children;
+    bar[0].style.width = ((p * 4) / energia * 100) + "%";
+    bar[1].style.width = ((c * 4) / energia * 100) + "%";
+    bar[2].style.width = ((g * 9) / energia * 100) + "%";
+    $("#resumoItens").replaceChildren(...nomes.map((t) => h("li", null, t)));
+    montagem = { kcal: Math.round(kcal), p, c, g, nomes };
+  }
+  function salvarMeuPrato() {
+    const m = montagem;
+    const nome = ($("#nomeMeuPrato").value.trim() || "Meu prato").slice(0, 60);
+    const lista = store.get(KEYS.meusPratos, []);
+    lista.unshift({ id: Date.now().toString(36), nome, data: hoje(), kcal: m.kcal, p: m.p, c: m.c, g: m.g, itens: m.nomes });
+    store.set(KEYS.meusPratos, lista.slice(0, 30));
+    $("#nomeMeuPrato").value = "";
+    $("#msgMeuPrato").textContent = "Prato salvo neste navegador.";
+    renderMeusPratos();
+  }
+  function renderMeusPratos() {
+    const lista = store.get(KEYS.meusPratos, []);
+    const box = $("#meusPratos");
+    if (!lista.length) { box.replaceChildren(); return; }
+    box.replaceChildren(
+      h("h2", null, "Meus pratos salvos"),
+      h("ul", { class: "saved-list" }, lista.map((m) => h("li", null,
+        h("div", null,
+          h("h3", null, m.nome),
+          h("p", { class: "small muted" }, m.data + " · " + m.kcal + " kcal aprox. · P " + fmt(m.p) + " g, C " + fmt(m.c) + " g, G " + fmt(m.g) + " g"),
+          h("p", { class: "small" }, m.itens.map((t) => t.split(": ")[1]).join(", "))),
+        h("button", { type: "button", class: "btn btn-ghost btn-sm", "data-del": m.id }, "Remover")))));
+  }
+  function alternarFavPrato(id) {
+    const favs = store.get(KEYS.favPratos, []);
+    store.set(KEYS.favPratos, favs.includes(id) ? favs.filter((x) => x !== id) : favs.concat(id));
+    renderPratosLista();
+  }
+
+  /* ---------- BEBIDAS ---------- */
+  function renderBebidas() {
+    const s = imcSalvo();
+    const chave = s ? s.chave : null;
+    const aviso = $("#bebidasImc");
+    aviso.hidden = !s;
+    if (s) aviso.textContent = "Sua faixa de IMC: " + FAIXAS[s.chave].nome + ". " + GUIA_FAIXA[s.chave];
+    let lista = BEBIDAS.map((b, i) => ({ b, i, sc: scoreBebida(b, chave) }));
+    if (chave) lista.sort((a, b) => b.sc - a.sc || a.i - b.i);
+    lista = lista.map((x) => x.b);
+    $("#bebidasTabela").replaceChildren(...lista.map((b) => h("tr", { class: recomendadoBebida(b, chave) ? "destaque" : null },
+      h("td", null, b.nome, recomendadoBebida(b, chave) ? h("span", { class: "tag-imc" }, "Indicada pela sua faixa") : null),
+      h("td", null, b.porcao),
+      h("td", null, b.kcal),
+      h("td", null, b.acucar),
+      h("td", null, b.cafeina))));
+    $("#bebidasLista").replaceChildren(...lista.map((b) => h("article", { class: "drink" },
+      h("div", { class: "media" }, h("img", { src: b.foto, alt: b.nome, width: 800, height: 600, loading: "lazy", onload: fadeIn, onerror: hideImg })),
+      h("div", null,
+        h("h3", null, b.nome),
+        h("p", { class: "tipo" }, b.tipo),
+        h("p", { class: "resumo" }, b.resumo),
+        h("dl", { class: "drink-facts" },
+          macro("Porção", b.porcao), macro("Calorias", b.kcal), macro("Açúcar", b.acucar), macro("Cafeína", b.cafeina)),
+        h("div", { class: "drink-cols" },
+          h("div", null, h("h4", null, "Benefícios"), h("ul", null, b.beneficios.map((x) => h("li", null, x)))),
+          h("div", null, h("h4", null, "Atenção"), h("p", null, b.atencao))),
+        h("p", { class: "drink-dica" }, b.dica)))));
+  }
+
+  /* ---------- CALCULADORA ---------- */
+  function initCalc() {
+    $("#imcForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const peso = Number(String($("#imcPeso").value).replace(",", "."));
+      const altura = Number($("#imcAltura").value);
+      const erro = $("#imcErro");
+      if (!(peso >= 20 && peso <= 300) || !(altura >= 100 && altura <= 250)) {
+        erro.textContent = "Informe peso entre 20 e 300 kg e altura entre 100 e 250 cm.";
+        erro.hidden = false;
         return;
       }
-      delete users[u.email];
-      store.set("healthmeta_users", users);
-      store.remove(historicoKey(u.email));
-      store.remove("healthmeta_ultimo_imc");
-      store.remove("healthmeta_session");
-      dlgApagar.close();
-      onSair();
-      mostrar("entrar");
-      msgAuthGlobal("Sua conta foi apagada deste navegador. Você pode criar uma nova quando quiser.");
+      erro.hidden = true;
+      const alturaM = altura / 100;
+      const imc = peso / (alturaM * alturaM);
+      const chave = classificar(imc);
+      const r = { peso, altura, imc, chave, ts: Date.now(), data: hoje() };
+      store.set(KEYS.imc, { chave, imc: Number(imc.toFixed(1)), peso, altura, ts: r.ts });
+      const u = usuarioAtual();
+      if (u) {
+        const lista = historicoDe(u.email);
+        lista.push({ data: r.data, ts: r.ts, peso, altura, imc: Number(imc.toFixed(1)), chave });
+        store.set(KEYS.hist + u.email, lista);
+        $("#imcSalvoMsg").textContent = "Cálculo salvo no seu histórico.";
+      } else {
+        $("#imcSalvoMsg").textContent = "Este cálculo não foi salvo. Entre na sua conta para guardar o histórico.";
+      }
+      renderResultado(r);
     });
-    $$(".tab").forEach((t) => t.addEventListener("click", () => trocarAba(t.dataset.aba)));
-    const menuBtn = $("#menuBtn"), menuNav = $("#menuPrincipal");
-    if (menuBtn && menuNav) {
-      const menuAberto = () => menuNav.classList.contains("open");
-      const definirMenu = (aberto) => {
-        menuNav.classList.toggle("open", aberto);
-        menuBtn.setAttribute("aria-expanded", String(aberto));
-        menuBtn.setAttribute("aria-label", aberto ? "Fechar menu" : "Abrir menu");
-        menuBtn.textContent = aberto ? "✕" : "☰";
-      };
-      const fecharMenu = (devolverFoco) => {
-        if (!menuAberto()) return;
-        definirMenu(false);
-        if (devolverFoco) menuBtn.focus();
-      };
-      menuBtn.addEventListener("click", (ev) => {
-        ev.stopPropagation();
-        if (menuAberto()) { fecharMenu(true); return; }
-        definirMenu(true);
-        const primeiro = Array.from(menuNav.querySelectorAll("a")).find((a) => !a.hidden);
-        if (primeiro) primeiro.focus();
-      });
-      menuNav.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => fecharMenu(false)));
-      document.addEventListener("keydown", (ev) => {
-        if (ev.key === "Escape" && menuAberto()) fecharMenu(true);
-      });
-      document.addEventListener("click", (ev) => {
-        if (!menuAberto()) return;
-        if (menuNav.contains(ev.target) || menuBtn.contains(ev.target)) return;
-        fecharMenu(false);
-      });
-    }
-    $("#limpar-historico").addEventListener("click", () => {
-      if (confirm("Apagar todo o seu histórico?")) { setHistorico([]); renderHistorico(); renderUltimoIMC(); }
-    });
-    window.addEventListener("hashchange", () => mostrar(location.hash.replace("#", "") || "inicio"));
-    atualizarCabecalho();
-    mostrar(location.hash.replace("#", "") || "inicio");
+  }
+  function renderCalc() {
+    const s = imcSalvo();
+    if (s && !$("#imcPeso").value) { $("#imcPeso").value = s.peso; $("#imcAltura").value = s.altura; }
+    const u = usuarioAtual();
+    if (!u) $("#imcSalvoMsg").textContent = "";
+    if (s) renderResultado({ imc: s.imc, chave: s.chave, peso: s.peso, altura: s.altura });
+  }
+  function renderResultado(r) {
+    const F = FAIXAS[r.chave];
+    const pos = (Math.min(40, Math.max(15, r.imc)) - 15) / 25 * 100;
+    $("#imcResultado").replaceChildren(
+      h("p", { class: "muted small", style: "margin:0 0 6px" }, "Seu IMC"),
+      h("p", { class: "imc-valor" }, fmt(r.imc, 1)),
+      h("p", { class: "imc-faixa" }, F.nome),
+      h("p", { class: "imc-sub" }, "Faixa de referência: " + F.faixa + ". Objetivo geral: " + F.objetivo.toLowerCase() + "."),
+      h("div", { class: "escala", role: "img", "aria-label": "Escala do IMC, com a marcação em " + fmt(r.imc, 1) },
+        h("div", { class: "escala-barra" }, h("span"), h("span"), h("span"), h("span")),
+        h("span", { class: "escala-marca", style: "left:" + pos + "%" }),
+        h("div", { class: "escala-legenda" }, h("span", null, "Abaixo"), h("span", null, "Normal"), h("span", null, "Sobrepeso"), h("span", null, "Obesidade"))),
+      h("div", { class: "calc-cols" },
+        h("div", null, h("h3", null, "O que fazer"), h("ul", null, F.acoes.map((a) => h("li", null, a)))),
+        h("div", null, h("h3", null, "Alimentação"), h("ul", null, F.alimentacao.map((a) => h("li", null, a))))),
+      h("p", { style: "margin-top:28px" }, F.ganhar),
+      h("p", { class: "aviso-imc" }, F.atencao + " O IMC não diferencia massa muscular de gordura e não substitui uma avaliação de saúde. Veja também a seção ", h("a", { href: "#treinos" }, "Treinos"), ".")
+    );
   }
 
-  document.addEventListener("DOMContentLoaded", () => {
-    try {
-      iniciarApp();
-    } catch (erro) {
-      // libera os esqueletos de todas as grades conhecidas para não deixar a página "carregando"
-      [
-        "conceitos-grid", "conceitos-destaque", "conceito-detalhe",
-        "pratos-grid", "pratos-destaque", "montador-grupos",
-        "bebidas-grid", "bebidas-destaque", "referencias-grid",
-        "frutas-grid", "fruta-detalhe"
-      ].forEach(liberarSkel);
-      const boxErro = document.getElementById("erro-init");
-      if (boxErro) boxErro.hidden = false;
-      console.error(erro);
+  /* ---------- TREINOS ---------- */
+  let treinoAba = "casa";
+  function initTreinos() {
+    $$("#treinoAba button").forEach((b) => b.addEventListener("click", () => {
+      treinoAba = b.dataset.aba;
+      $$("#treinoAba button").forEach((x) => {
+        const on = x === b;
+        x.classList.toggle("is-on", on);
+        x.setAttribute("aria-selected", on ? "true" : "false");
+      });
+      renderTreinos();
+    }));
+  }
+  function renderTreinos() {
+    const s = imcSalvo();
+    const chave = s ? s.chave : "normal";
+    const F = FAIXAS[chave];
+    $("#treinosLede").textContent = s
+      ? "Exercícios ajustados à faixa do seu último IMC (" + F.nome.toLowerCase() + "). Os treinos são sugestões gerais: confirme com um profissional."
+      : "Sugestão geral para adultos. Calcule seu IMC para ajustar os exercícios à sua faixa.";
+    $("#treinoConteudo").replaceChildren(
+      h("div", { class: "train-grid" },
+        h("ul", { class: "train-list", "aria-label": "Exercícios" }, F[treinoAba].map(([nome, desc]) => h("li", null, h("strong", null, nome), h("span", null, desc)))),
+        h("div", { class: "train-side" },
+          h("h2", null, "Como organizar a semana"),
+          h("ul", null, F.treinos.map((t) => h("li", null, t))),
+          h("p", { class: "alerta" }, F.atencao))));
+  }
+
+  /* ---------- BOAS PRÁTICAS ---------- */
+  const SVG_TEMAS = ["alimentacao", "atividade", "treinos-casa", "academia", "hidratacao", "descanso"];
+  function renderBoasPraticas(sub) {
+    const box = $("#bpConteudo");
+    const i = sub == null ? -1 : Number(sub);
+    if (Number.isInteger(i) && i >= 0 && i < TOPICOS.length) {
+      const [titulo, resumo, paragrafos] = TOPICOS[i];
+      const ant = i > 0 ? TOPICOS[i - 1] : null;
+      const prox = i < TOPICOS.length - 1 ? TOPICOS[i + 1] : null;
+      document.title = titulo + " | HealthMeta";
+      box.replaceChildren(
+        h("article", { class: "bp-article" },
+          h("a", { class: "bp-back", href: "#boas-praticas" }, "← Todos os temas"),
+          h("h1", null, titulo),
+          h("p", { class: "resumo" }, resumo),
+          paragrafos.map((t) => h("p", null, t)),
+          h("nav", { class: "bp-pager", "aria-label": "Outros temas" },
+            ant ? h("a", { href: "#tema/" + (i - 1) }, "Anterior: " + ant[0]) : h("span"),
+            prox ? h("a", { href: "#tema/" + (i + 1) }, "Próximo: " + prox[0]) : h("span"))));
+      return;
     }
-  });
+    box.replaceChildren(
+      h("header", { class: "page-head" },
+        h("h1", { class: "page-title" }, "Boas práticas para o dia a dia"),
+        h("p", { class: "muted page-lede" }, "Seis temas curtos sobre alimentação, movimento, água e sono. Leitura de poucos minutos, sem promessas milagrosas.")),
+      h("ul", { class: "bp-index" }, TOPICOS.map((t, j) => h("li", null,
+        h("a", { href: "#tema/" + j },
+          h("img", { src: "assets/topicos/" + SVG_TEMAS[j] + ".svg", alt: "", width: 96, height: 96, loading: "lazy" }),
+          h("span", null, h("h2", null, t[0]), h("p", null, t[1])))))));
+  }
+
+  /* ---------- ENTRAR ---------- */
+  function initEntrar() {
+    $$("[data-auth-tab]").forEach((b) => b.addEventListener("click", () => {
+      const criar = b.dataset.authTab === "criar";
+      $$("[data-auth-tab]").forEach((x) => { const on = x === b; x.classList.toggle("is-on", on); x.setAttribute("aria-selected", on ? "true" : "false"); });
+      $("#loginForm").hidden = criar;
+      $("#cadForm").hidden = !criar;
+      authMsg("");
+    }));
+    $("#loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = e.target.email.value.trim().toLowerCase();
+      const senha = e.target.senha.value;
+      const users = store.get(KEYS.users, {});
+      if (!users[email]) return authMsg("E-mail ou senha incorretos.");
+      const hash = await hashSenha(email, senha);
+      if (users[email].hash !== hash) return authMsg("E-mail ou senha incorretos.");
+      store.set(KEYS.session, email);
+      e.target.reset();
+      atualizarCabecalho();
+      location.hash = "#inicio";
+    });
+    $("#cadForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const nome = e.target.nome.value.trim();
+      const email = e.target.email.value.trim().toLowerCase();
+      const senha = e.target.senha.value;
+      if (!nome || !email.includes("@") || senha.length < 6) return authMsg("Preencha nome, um e-mail válido e uma senha de pelo menos 6 caracteres.");
+      const users = store.get(KEYS.users, {});
+      if (users[email]) return authMsg("Já existe uma conta com este e-mail.");
+      users[email] = { nome, hash: await hashSenha(email, senha) };
+      store.set(KEYS.users, users);
+      store.set(KEYS.session, email);
+      e.target.reset();
+      atualizarCabecalho();
+      location.hash = "#calculadora";
+    });
+  }
+  function authMsg(texto) {
+    const p = $("#authMsg");
+    p.textContent = texto;
+    p.hidden = !texto;
+  }
+
+  /* ---------- HISTÓRICO e conta ---------- */
+  function initHistorico() {
+    $("#limparHist").addEventListener("click", () => {
+      const u = usuarioAtual();
+      if (u && confirm("Apagar todo o histórico de IMC deste navegador?")) { store.set(KEYS.hist + u.email, []); renderHistorico(); }
+    });
+    $("#apagarConta").addEventListener("click", () => {
+      const u = usuarioAtual();
+      if (!u || !confirm("Apagar sua conta e o histórico deste navegador? Esta ação não pode ser desfeita.")) return;
+      const users = store.get(KEYS.users, {});
+      delete users[u.email];
+      store.set(KEYS.users, users);
+      store.del(KEYS.hist + u.email);
+      store.del(KEYS.session);
+      store.del(KEYS.imc);
+      atualizarCabecalho();
+      location.hash = "#inicio";
+    });
+    $("#logoutBtn").addEventListener("click", () => {
+      store.del(KEYS.session);
+      store.del(KEYS.imc);
+      atualizarCabecalho();
+      location.hash = "#inicio";
+    });
+  }
+  function renderHistorico() {
+    const u = usuarioAtual();
+    if (!u) return;
+    const lista = historicoDe(u.email).slice().sort((a, b) => b.ts - a.ts);
+    $("#histResumo").textContent = lista.length
+      ? lista.length + (lista.length === 1 ? " cálculo salvo" : " cálculos salvos") + " neste navegador, do mais recente ao mais antigo."
+      : "Nenhum cálculo salvo ainda. Use a calculadora de IMC para começar.";
+    $("#histTabela").replaceChildren(...(lista.length
+      ? lista.map((x) => h("tr", null,
+          h("td", null, x.data), h("td", null, fmt(x.peso, 1) + " kg"), h("td", null, x.altura + " cm"),
+          h("td", null, fmt(x.imc, 1)), h("td", null, FAIXAS[x.chave].nome)))
+      : [h("tr", null, h("td", { colspan: 5, class: "muted" }, "Sem registros."))]));
+  }
+
+  /* ---------- menu e tabela de rotas ---------- */
+  const RENDER = {
+    inicio: renderInicio,
+    aprender: renderAprender,
+    frutas: renderFrutas,
+    pratos: renderPratos,
+    bebidas: renderBebidas,
+    calculadora: renderCalc,
+    treinos: renderTreinos,
+    "boas-praticas": renderBoasPraticas,
+    entrar: () => {},
+    historico: renderHistorico
+  };
+
+  /* ---------- tema ---------- */
+  const TEMA_KEY = "healthmeta_tema";
+  const mqEscuro = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  function aplicarTema(pref) {
+    const escuro = pref === "dark" || (pref === "system" && mqEscuro && mqEscuro.matches);
+    document.documentElement.setAttribute("data-theme", escuro ? "dark" : "light");
+  }
+  function initTema() {
+    const sel = $("#themeSel");
+    let pref = store.get(TEMA_KEY, "system");
+    if (!["dark", "light", "system"].includes(pref)) pref = "system";
+    sel.value = pref;
+    aplicarTema(pref);
+    sel.addEventListener("change", (e) => {
+      pref = e.target.value;
+      store.set(TEMA_KEY, pref);
+      aplicarTema(pref);
+    });
+    if (mqEscuro && mqEscuro.addEventListener) {
+      mqEscuro.addEventListener("change", () => { if (pref === "system") aplicarTema("system"); });
+    }
+  }
+
+  function init() {
+    initTema();
+    atualizarCabecalho();
+    initFrutas();
+    initPratos();
+    initCalc();
+    initTreinos();
+    initEntrar();
+    initHistorico();
+    $("#navToggle").addEventListener("click", () => {
+      const abriu = !$("#siteNav").classList.contains("is-open");
+      $("#siteNav").classList.toggle("is-open", abriu);
+      $("#navToggle").setAttribute("aria-expanded", abriu ? "true" : "false");
+    });
+    window.addEventListener("hashchange", rotear);
+    rotear();
+  }
+
+  try {
+    init();
+  } catch (err) {
+    console.error(err);
+    mostrarAviso("Não foi possível carregar todo o conteúdo. Recarregue a página e tente de novo.");
+  }
 })();

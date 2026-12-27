@@ -1,542 +1,442 @@
 <!doctype html>
 <html lang="pt-BR">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#232A6B" />
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="HealthMeta" />
-    <meta property="og:title" content="HealthMeta — Educação alimentar gratuita e prática" />
-    <meta property="og:description" content="Aprenda proteína, carboidrato, gordura e fibras, explore 18 frutas com calorias e porção em gramas, compare bebidas e monte pratos do seu jeito — sem cadastro." />
-    <meta property="og:image" content="assets/logo.png" />
-    <meta property="og:image:alt" content="Logo do HealthMeta" />
-    <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="HealthMeta — Educação alimentar gratuita e prática" />
-    <meta name="twitter:description" content="Conceitos de nutrição sem jargão, frutas com números, bebidas comparadas e um montador de pratos. Conteúdo educativo gratuito." />
-    <meta name="twitter:image" content="assets/logo.png" />
-    <link rel="preconnect" href="https://images.pexels.com" />
-    <title>HealthMeta — Educação alimentar gratuita e prática</title>
-    <meta name="description" content="Aprenda o que é proteína, carboidrato, gordura, fibra e mais — e monte pratos do seu jeito, com o seu gosto culinário. Conteúdo educativo gratuito." />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="css/style.css" />
-    <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png" />
-    <link rel="apple-touch-icon" href="assets/logo.png" />
-  </head>
-  <body>
-    <a class="skip-link" href="#inicio">Pular para o conteúdo</a>
-    <header class="site-header">
-      <div class="container nav">
-        <a href="#inicio" class="brand"><img src="assets/logo.png" alt="" width="44" height="44" /><span>HealthMeta</span></a>
-        <button id="menuBtn" class="menu-btn" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="menuPrincipal">☰</button>
-        <nav class="menu" id="menuPrincipal" aria-label="Principal">
-          <a href="#inicio">Início</a>
-          <a href="#aprender">Aprender</a>
-          <a href="#frutas">Frutas</a>
-          <a href="#pratos">Meu prato</a>
-          <a href="#bebidas">Bebidas</a>
-          <a href="#calculadora">Calculadora</a>
-          <a href="#treinos">Treinos</a>
-          <a href="#boas-praticas">Boas práticas</a>
-          <a href="#historico" data-auth hidden>Histórico</a>
-        </nav>
-        <div class="auth">
-          <div class="perfil" id="perfil" hidden>
-            <button id="perfilBtn" class="perfil-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="perfilMenu">
-              <span class="avatar" id="perfilIni" aria-hidden="true"></span>
-              <span id="perfilNome" class="perfil-nome"></span>
-              <span class="perfil-seta" aria-hidden="true">▾</span>
-            </button>
-            <div id="perfilMenu" class="perfil-menu" hidden>
-              <div class="perfil-topo">
-                <p class="perfil-nome-completo" id="perfilNomeCompleto"></p>
-                <p class="perfil-email" id="perfilEmail"></p>
-                <p class="perfil-hist" id="perfilHist"></p>
-              </div>
-              <a href="#historico">Meu histórico de IMC</a>
-              <a href="#calculadora">Calcular IMC</a>
-              <a href="#pratos">Montar meu prato</a>
-              <button id="perfilSair" class="perfil-sair" type="button">Sair da conta</button>
-              <button id="perfilApagar" class="perfil-apagar" type="button">Apagar conta</button>
-            </div>
-          </div>
-          <a href="#entrar" id="authLink" class="btn btn-navy btn-sm">Salvar meu histórico</a>
-          <button id="logoutBtn" class="btn btn-outline btn-sm" type="button" hidden>Sair</button>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#2B2D7C" />
+  <title>HealthMeta: educação alimentar gratuita e prática</title>
+  <meta name="description" content="Conceitos de nutrição em linguagem simples, frutas com porções calculadas, bebidas comparadas e um montador de prato. Gratuito e sem cadastro." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="HealthMeta" />
+  <meta property="og:title" content="HealthMeta: educação alimentar gratuita e prática" />
+  <meta property="og:description" content="Aprenda o papel de cada nutriente, compare frutas e bebidas e monte o seu prato. Sem cadastro." />
+  <meta property="og:image" content="assets/logo.png" />
+  <meta name="twitter:card" content="summary" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://images.pexels.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap" rel="stylesheet" />
+  <script>
+    (function () {
+      try {
+        var p = localStorage.getItem("healthmeta_tema") || "system";
+        var dark = p === "dark" || (p === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png" />
+</head>
+<body>
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="site-header">
+    <div class="wrap bar">
+      <a class="brand" href="#inicio" aria-label="HealthMeta, página inicial">
+        <img class="logo logo-light" src="assets/logo.png" width="30" height="30" alt="" />
+        <img class="logo logo-dark" src="assets/logo-dark.png" width="30" height="30" alt="" />
+        <span>HealthMeta</span>
+      </a>
+
+      <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="siteNav">
+        <span class="nav-toggle-label">Menu</span>
+      </button>
+
+      <nav class="site-nav" id="siteNav" aria-label="Principal">
+        <a href="#aprender" data-link="aprender">Aprender</a>
+        <a href="#frutas" data-link="frutas">Frutas</a>
+        <a href="#pratos" data-link="pratos">Meu prato</a>
+        <a href="#bebidas" data-link="bebidas">Bebidas</a>
+        <a href="#calculadora" data-link="calculadora">IMC</a>
+        <a href="#treinos" data-link="treinos">Treinos</a>
+        <a href="#boas-praticas" data-link="boas-praticas">Boas práticas</a>
+        <a href="#historico" data-link="historico" data-auth hidden>Meu histórico</a>
+      </nav>
+
+      <div class="account" id="account">
+        <label class="theme-sel">
+          <span class="visually-hidden">Tema</span>
+          <select id="themeSel" aria-label="Tema da página">
+            <option value="dark">Modo Escuro</option>
+            <option value="light">Modo Claro</option>
+            <option value="system">Padrão do Dispositivo</option>
+          </select>
+        </label>
+        <a class="btn btn-ghost btn-sm" href="#entrar" id="entrarLink">Entrar</a>
+        <div class="account-user" id="accountUser" hidden>
+          <span class="avatar" id="avatar" aria-hidden="true"></span>
+          <span id="accountName"></span>
+          <button class="btn btn-ghost btn-sm" id="logoutBtn" type="button">Sair</button>
         </div>
       </div>
-    </header>
+    </div>
+  </header>
 
-    <noscript>
-      <div class="container">
-        <div class="card mt-4">
-          <h2>Ative o JavaScript para usar o HealthMeta</h2>
-          <p class="muted">Este site monta as listas de frutas, pratos, bebidas e a calculadora de IMC no seu navegador. Sem JavaScript, essas seções não aparecem.</p>
-          <p class="muted">Com o JavaScript ativo você encontra conceitos de nutrição, frutas com calorias e nutrientes, pratos para montar, bebidas comparadas, calculadora de IMC e treinos.</p>
+  <noscript>
+    <div class="wrap page-pad">
+      <h1 class="page-title">Ative o JavaScript para usar o HealthMeta</h1>
+      <p class="muted">As listas de frutas, pratos, bebidas e a calculadora de IMC são montadas no seu navegador.</p>
+    </div>
+  </noscript>
+
+  <main id="conteudo" tabindex="-1">
+    <p class="notice" id="notice" role="alert" hidden></p>
+
+    <!-- ============ INÍCIO ============ -->
+    <section class="view" id="v-inicio" data-view="inicio" aria-labelledby="t-inicio">
+      <div class="wrap hero">
+        <div class="hero-copy">
+          <h1 id="t-inicio">Saiba o que está no seu prato, sem complicação.</h1>
+          <p class="lead">Explique a você mesmo o papel de cada nutriente, compare frutas e bebidas com números aproximados e monte refeições do seu jeito. Depois de calcular o IMC, as sugestões se ajustam à sua faixa.</p>
+          <div class="actions">
+            <a class="btn btn-impact" href="#pratos">Montar um prato</a>
+            <a class="btn btn-ghost" href="#aprender">Começar pelos conceitos</a>
+          </div>
+          <p class="fineprint">Conteúdo educativo, gratuito e sem cadastro. Não substitui um nutricionista ou médico.</p>
         </div>
+        <figure class="hero-media">
+          <div class="media media-hero">
+            <img src="https://images.pexels.com/photos/34227769/pexels-photo-34227769.jpeg?auto=compress&cs=tinysrgb&w=1200" alt="Prato com frango grelhado, batata-doce, couve e arroz" width="1200" height="1500" fetchpriority="high" />
+          </div>
+          <figcaption>Almoço de referência: metade vegetais, um quarto proteína e um quarto carboidrato. É um ponto de partida, não uma regra rígida.</figcaption>
+        </figure>
       </div>
-    </noscript>
 
-    <main>
-      <div class="container" id="erro-init" role="alert" hidden>
-        <div class="card mt-4">
-          <h2>Não foi possível carregar todo o conteúdo</h2>
-          <p class="muted">Algo deu errado ao montar a página. Recarregue e tente de novo.</p>
-        </div>
+      <div class="wrap">
+        <dl class="facts">
+          <div><dt>6</dt><dd>conceitos de nutrição</dd></div>
+          <div><dt>18</dt><dd>frutas com porção em gramas</dd></div>
+          <div><dt>14</dt><dd>pratos para inspirar</dd></div>
+          <div><dt>9</dt><dd>bebidas comparadas</dd></div>
+        </dl>
       </div>
-      <!-- INÍCIO -->
-      <section id="inicio" class="view active">
-        <div class="container hero">
-          <div class="hero-texto">
-            <p class="kicker">Educação alimentar gratuita, sem cadastro</p>
-            <h1>Entenda o que você come e monte pratos que cabem na sua rotina.</h1>
-            <p class="lead">Aprenda o papel de cada nutriente, compare frutas e bebidas com números aproximados e monte pratos pelo seu gosto. Depois de calcular o IMC, as sugestões se ajustam à sua faixa.</p>
-            <div class="acoes">
-              <a href="#pratos" class="btn btn-primary">Montar meu prato</a>
-              <a href="#frutas" class="btn btn-outline">Explorar frutas</a>
-            </div>
-            <p class="microtrust">Conteúdo educativo. Não substitui um nutricionista.</p>
-            <aside id="ultimo-imc" class="card ultimo-imc" hidden></aside>
-          </div>
 
-          <figure class="plate-fig">
-            <div class="plate">
-              <div class="plate-face">
-                <img class="hero-foto" src="https://images.pexels.com/photos/34227769/pexels-photo-34227769.jpeg?auto=compress&cs=tinysrgb&w=900" alt="Prato com frango grelhado, batata-doce, couve e arroz" loading="eager" onload="this.classList.add('loaded')" onerror="this.style.display='none';this.classList.add('loaded')" />
-                <span class="plate-line-h" aria-hidden="true"></span>
-                <span class="plate-line-v" aria-hidden="true"></span>
-              </div>
-              <span class="plate-tag tag-veg">½ vegetais</span>
-              <span class="plate-tag tag-prot">¼ proteína</span>
-              <span class="plate-tag tag-carb">¼ carboidrato integral</span>
-            </div>
-            <figcaption class="plate-nota">Referência para almoço ou jantar. É um ponto de partida, não uma regra rígida.</figcaption>
-          </figure>
+      <div class="wrap split">
+        <div class="split-head">
+          <h2>Por onde começar</h2>
+          <p class="muted">Cada seção responde a uma dúvida diferente. Escolha a que faz mais sentido hoje.</p>
         </div>
+        <ul class="index-list">
+          <li><a href="#aprender"><strong>O que cada nutriente faz</strong><span>Proteína, carboidrato, gordura, fibras, micronutrientes e água, explicados sem jargão.</span></a></li>
+          <li><a href="#frutas"><strong>Quanto tem em cada fruta</strong><span>Calorias, fibra, açúcar e micronutrientes para a porção que você escolher.</span></a></li>
+          <li><a href="#pratos"><strong>Pratos e montagem</strong><span>Receitas por cozinha e restrição, ou um prato montado com cinco escolhas.</span></a></li>
+          <li><a href="#bebidas"><strong>O que você bebe</strong><span>Açúcar e cafeína de nove bebidas comuns, lado a lado.</span></a></li>
+          <li><a href="#calculadora"><strong>Seu IMC e um plano geral</strong><span>Faixa de referência e orientações gerais para cada situação.</span></a></li>
+        </ul>
+      </div>
 
-        <div class="banda banda--surface">
-        <div class="container">
-          <dl class="numeros">
-            <div><dt>6</dt><dd>conceitos explicados sem jargão</dd></div>
-            <div><dt>18</dt><dd>frutas com calorias e nutrientes</dd></div>
-            <div><dt>14</dt><dd>pratos com foto para inspirar</dd></div>
-            <div><dt>9</dt><dd>bebidas comparadas, com açúcar e cafeína</dd></div>
-          </dl>
-
-          <h2 class="secao-titulo">Como funciona</h2>
-          <ol class="passos">
-            <li><b class="n">1</b><h3>Aprenda o básico</h3><p>O que cada nutriente faz no corpo, onde encontrar e como equilibrar, em linguagem simples.</p></li>
-            <li><b class="n">2</b><h3>Escolha pelo seu gosto</h3><p>Filtre pratos por cozinha, tempo e restrições, como vegetariano ou sem glúten, e salve os favoritos.</p></li>
-            <li><b class="n">3</b><h3>Monte o seu prato</h3><p>Combine base, proteína, vegetais, gordura boa e sabor, e veja os macros somados na hora.</p></li>
-          </ol>
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Pratos para começar</h2>
+          <a class="text-link" href="#pratos">Ver todos os 14 pratos</a>
         </div>
-        </div>
+        <div class="dish-rows" id="homePratos"></div>
+      </div>
 
-        <div class="container">
-          <div class="secao-head">
-            <div>
-              <h2 class="secao-titulo">Comece aprendendo — 2 minutos</h2>
-              <p class="muted">Os três conceitos que mudam tudo na hora de montar um prato:</p>
-            </div>
-            <p class="secao-cta"><a class="btn btn-navy btn-sm" href="#aprender">Ver os 6 conceitos</a></p>
-          </div>
-          <div class="grid-3" id="conceitos-destaque" aria-busy="true"><div class="card skel-card" aria-hidden="true"><div class="skel skel-line w50"></div><div class="skel skel-line w90"></div><div class="skel skel-line w70"></div></div><div class="card skel-card" aria-hidden="true"><div class="skel skel-line w50"></div><div class="skel skel-line w90"></div><div class="skel skel-line w70"></div></div><div class="card skel-card" aria-hidden="true"><div class="skel skel-line w50"></div><div class="skel skel-line w90"></div><div class="skel skel-line w70"></div></div></div>
-        </div>
-
-        <div class="banda banda--sand">
-        <div class="container">
-          <h2 class="secao-titulo">Pratos em destaque para o seu gosto</h2>
-          <p class="muted">Brasileiro caseiro, mediterrâneo leve, asiático umami… escolha por onde vai a sua fome hoje.</p>
-          <div class="grid-3" id="pratos-destaque" aria-busy="true"><article class="card prato-card skel-card" aria-hidden="true"><div class="skel skel-img"></div><div class="prato-corpo"><div class="skel skel-line w70"></div><div class="skel skel-line w50"></div><div class="skel skel-line w90"></div></div></article><article class="card prato-card skel-card" aria-hidden="true"><div class="skel skel-img"></div><div class="prato-corpo"><div class="skel skel-line w70"></div><div class="skel skel-line w50"></div><div class="skel skel-line w90"></div></div></article><article class="card prato-card skel-card" aria-hidden="true"><div class="skel skel-img"></div><div class="prato-corpo"><div class="skel skel-line w70"></div><div class="skel skel-line w50"></div><div class="skel skel-line w90"></div></div></article></div>
-          <p class="mt-3-5"><a class="btn btn-primary btn-sm" href="#pratos">Explorar todos os pratos</a></p>
-
-          <h2 class="secao-titulo">E para acompanhar? As bebidas</h2>
-          <p class="muted">Água aromatizada, suco verde, chá de hibisco… e o custo escondido do refrigerante, com fotos reais e comparação de açúcar e calorias.</p>
-          <div class="grid-3" id="bebidas-destaque" aria-busy="true"><article class="card bebida-card skel-card" aria-hidden="true"><div class="skel skel-img"></div><div class="bebida-corpo"><div class="skel skel-line w70"></div><div class="skel skel-line w90"></div><div class="skel skel-line w60"></div></div></article><article class="card bebida-card skel-card" aria-hidden="true"><div class="skel skel-img"></div><div class="bebida-corpo"><div class="skel skel-line w70"></div><div class="skel skel-line w90"></div><div class="skel skel-line w60"></div></div></article><article class="card bebida-card skel-card" aria-hidden="true"><div class="skel skel-img"></div><div class="bebida-corpo"><div class="skel skel-line w70"></div><div class="skel skel-line w90"></div><div class="skel skel-line w60"></div></div></article></div>
-          <p class="mt-3-5"><a class="btn btn-navy btn-sm" href="#bebidas">Ver todas as bebidas</a></p>
-        </div>
-        </div>
-
-        <div class="banda banda--navy">
-        <div class="container">
-          <h2 class="secao-titulo">Frutas: compare e veja o que cada porção custa</h2>
-          <p class="muted">Morango tem 32 kcal/100 g; banana, 89; abacate, 160 — mas a porção muda tudo. Escolha uma fruta, arraste os gramas você mesmo e veja calorias, fibra, açúcar, índice glicêmico e micronutrientes na hora.</p>
-          <div class="grid-4" id="frutas-destaque" aria-busy="true"><div class="card skel-card" aria-hidden="true"><div class="skel skel-line w70"></div><div class="skel skel-line w50"></div><div class="skel skel-line w90"></div></div><div class="card skel-card" aria-hidden="true"><div class="skel skel-line w70"></div><div class="skel skel-line w50"></div><div class="skel skel-line w90"></div></div><div class="card skel-card" aria-hidden="true"><div class="skel skel-line w70"></div><div class="skel skel-line w50"></div><div class="skel skel-line w90"></div></div><div class="card skel-card" aria-hidden="true"><div class="skel skel-line w70"></div><div class="skel skel-line w50"></div><div class="skel skel-line w90"></div></div></div>
-          <p class="mt-3-5"><a class="btn btn-primary btn-sm" href="#frutas">Explorar as 18 frutas</a></p>
-        </div>
-        </div>
-
-        <div class="faixa-quote">
-          <div class="container">
-            <blockquote>“Pequenas escolhas repetidas todos os dias mudam a sua história.”</blockquote>
-            <p>Constância vale mais do que perfeição — e começa no prato.</p>
-          </div>
-        </div>
-
-        <div class="container">
-          <h2 class="secao-titulo">Perguntas frequentes</h2>
-          <details class="faq"><summary>O HealthMeta substitui um nutricionista?</summary><p>Não. O site é educativo: ensina conceitos e inspira pratos. Para planos individuais, restrições de saúde ou objetivos específicos, procure um nutricionista (e um médico para exames).</p></details>
-          <details class="faq"><summary>Preciso criar conta para usar?</summary><p>Não. Você pode aprender, explorar pratos e montar o seu sem cadastro. A conta só serve para salvar seu histórico de IMC neste navegador.</p></details>
-          <details class="faq"><summary>As calorias dos pratos são exatas?</summary><p>São valores aproximados por porção, para você comparar e aprender proporções. Quantidades reais variam por preparo, marcas e porções.</p></details>
-          <details class="faq"><summary>Carboidrato engorda?</summary><p>Não sozinho. O peso depende do balanço energético total e dos hábitos. Carboidrato é a energia principal do corpo — o truque está na quantidade, na qualidade (integrais têm mais fibra) e na companhia no prato.</p></details>
-
-          <div class="cta-final">
-            <h2>Pronto para montar o seu prato?</h2>
-            <p>Leva menos de 1 minuto: escolha sua base, sua proteína e seu toque de sabor — e veja os macros na hora.</p>
-            <a class="btn btn-primary" href="#pratos">Começar agora</a>
-          </div>
-        </div>
-      </section>
-
-      <!-- APRENDER -->
-      <section id="aprender" class="view">
-        <div class="container">
-          <p class="migalhas">Início / Aprender</p>
-          <h1 class="titulo-pagina">O que você está comendo, afinal?</h1>
-          <p class="muted medida">Seis conceitos explicados sem jargão: o que é, para que serve no seu corpo, onde encontrar — e uma dica prática para aplicar hoje. Toque em cada conceito para explorar.</p>
-          <div class="conceitos-nav" id="conceitos-nav" role="group" aria-label="Conceitos de alimentação"></div>
-          <p class="visually-hidden" id="conceito-status" aria-live="polite"></p>
-          <div id="conceito-detalhe" aria-busy="true"><article class="card conceito-detalhe skel-card" aria-hidden="true"><div class="conceito-principal"><div class="skel skel-line w40"></div><div class="skel skel-line w70" style="height:30px"></div><div class="skel skel-line"></div><div class="skel skel-line w90"></div><div class="skel skel-line w60"></div></div><div class="conceito-lateral"><div class="skel skel-dark w60"></div><div class="skel skel-dark"></div><div class="skel skel-dark w80"></div></div></article></div>
-
-          <h2 class="secao-titulo">Todos os conceitos</h2>
-          <div class="grid-3" id="conceitos-grid" aria-busy="true"><div class="card skel-card" aria-hidden="true"><div class="skel skel-line w50"></div><div class="skel skel-line w90"></div><div class="skel skel-line w70"></div><div class="skel skel-line w80"></div></div><div class="card skel-card" aria-hidden="true"><div class="skel skel-line w50"></div><div class="skel skel-line w90"></div><div class="skel skel-line w70"></div><div class="skel skel-line w80"></div></div><div class="card skel-card" aria-hidden="true"><div class="skel skel-line w50"></div><div class="skel skel-line w90"></div><div class="skel skel-line w70"></div><div class="skel skel-line w80"></div></div></div>
-
-          <h2 class="secao-titulo">Referências que inspiram este cardápio</h2>
-          <p class="muted">Não inventamos moda: nossas proporções e pratos se inspiram no Guia Alimentar brasileiro, no prato saudável de Harvard, na fórmula do PF da Rita Lobo/Panelinha e nos bowls de restaurantes famosos como Sweetgreen, DIG e Boali. Toque para conhecer cada fonte:</p>
-          <div class="grid-3" id="referencias-grid" aria-busy="true"><div class="card skel-card" aria-hidden="true"><div class="skel skel-line w40"></div><div class="skel skel-line w80"></div><div class="skel skel-line w90"></div><div class="skel skel-line w60"></div></div><div class="card skel-card" aria-hidden="true"><div class="skel skel-line w40"></div><div class="skel skel-line w80"></div><div class="skel skel-line w90"></div><div class="skel skel-line w60"></div></div><div class="card skel-card" aria-hidden="true"><div class="skel skel-line w40"></div><div class="skel skel-line w80"></div><div class="skel skel-line w90"></div><div class="skel skel-line w60"></div></div></div>
-
-          <h2 class="secao-titulo">O prato ideal em uma imagem</h2>
-          <p class="muted">Não é uma regra rígida — é um ponto de partida visual usado em educação nutricional:</p>
-          <div class="barra-prato-ideal" role="img" aria-label="Metade vegetais, um quarto proteína, um quarto carboidrato">
-            <div style="flex:2;background:var(--navy)">½ Vegetais<small>verduras, legumes, salada</small></div>
-            <div style="flex:1;background:var(--red)">¼ Proteína<small>frango, peixe, feijão, ovos</small></div>
-            <div style="flex:1;background:#8A7A5C">¼ Carboidrato<small>arroz integral, batata, massa</small></div>
-          </div>
-          <p class="aviso mt-4">Conteúdo informativo e educativo. As proporções são uma referência geral — necessidades variam por idade, saúde, rotina e objetivo. Para um plano individual, procure um nutricionista.</p>
-          <div class="acoes">
-            <a class="btn btn-primary" href="#pratos">Aplicar no meu prato</a>
-            <a class="btn btn-outline" href="#calculadora">Calcular meu IMC</a>
-          </div>
-        </div>
-      </section>
-
-      <!-- PRATOS -->
-      <section id="pratos" class="view">
-        <div class="container">
-          <p class="migalhas">Início / Meu prato</p>
-          <h1 class="titulo-pagina">Pratos do seu jeito</h1>
-          <p class="muted medida">Explore pratos prontos pelo seu gosto culinário — cozinha, sabor, tempo e restrições — favorite os que amar e, no fim, <strong>monte o seu</strong> combinando os 5 grupos. <strong>Depois de calcular o IMC, os pratos são reordenados conforme a sua faixa.</strong></p>
-          <div id="imc-banner-pratos" class="mt-3-5"></div>
-
-          <div class="filtros" role="group" aria-label="Filtros de pratos">
-            <div class="filtros-grid">
-              <label><span>Buscar prato ou ingrediente</span><input class="busca" id="filtro-busca" type="search" placeholder="Ex.: frango, curry, abóbora…" /></label>
-              <label><span>Gosto culinário (cozinha)</span><select id="filtro-cozinha"><option value="">Todas</option></select></label>
-              <label><span>Tempo máximo</span><select id="filtro-tempo"><option value="0">Qualquer tempo</option><option value="15">Até 15 min</option><option value="25">Até 25 min</option><option value="35">Até 35 min</option></select></label>
-              <button class="btn btn-outline btn-sm" id="limpar-filtros" type="button">Limpar filtros</button>
-            </div>
-            <div class="chips-restricao" id="filtro-restricoes">
-              <button type="button" class="chip-check" data-r="vegetariano" aria-pressed="false">Vegetariano</button>
-              <button type="button" class="chip-check" data-r="vegano" aria-pressed="false">Vegano</button>
-              <button type="button" class="chip-check" data-r="sem-gluten" aria-pressed="false">Sem glúten</button>
-              <button type="button" class="chip-check" data-r="sem-lactose" aria-pressed="false">Sem lactose</button>
-              <button type="button" class="chip-check" data-r="favoritos" aria-pressed="false">♥ Só favoritos</button>
-            </div>
-            <p class="pequeno muted mt-3 mb-0" id="pratos-contagem"></p>
-          </div>
-          <div class="grid-3" id="pratos-grid" aria-busy="true"><article class="card prato-card skel-card" aria-hidden="true"><div class="skel skel-img"></div><div class="prato-corpo"><div class="skel skel-line w70"></div><div class="skel skel-line w50"></div><div class="skel skel-line w90"></div></div></article><article class="card prato-card skel-card" aria-hidden="true"><div class="skel skel-img"></div><div class="prato-corpo"><div class="skel skel-line w70"></div><div class="skel skel-line w50"></div><div class="skel skel-line w90"></div></div></article><article class="card prato-card skel-card" aria-hidden="true"><div class="skel skel-img"></div><div class="prato-corpo"><div class="skel skel-line w70"></div><div class="skel skel-line w50"></div><div class="skel skel-line w90"></div></div></article></div>
-
-          <h2 class="secao-titulo" id="montador-titulo">Ou monte o seu prato</h2>
-          <p class="muted">Cinco escolhas e pronto: base + proteína + vegetais + gordura boa + toque de sabor. Os macros são somados na hora (valores aproximados).</p>
-          <div class="montador">
-            <div class="card" id="montador-grupos" aria-busy="true"><div class="skel-card" aria-hidden="true"><div class="skel skel-line w50"></div><div class="skel skel-line w90"></div><div class="skel skel-line w70"></div><div class="skel skel-line w40 mt-4"></div><div class="skel skel-line w80"></div></div></div>
-            <aside class="card resumo-prato" aria-live="polite">
-              <p class="eyebrow">Seu prato montado</p>
-              <div class="prato-circulo prato-mini" style="width:150px"><span id="resumo-nome-mini">Meu prato</span></div>
-              <div class="totais">
-                <div class="total-box destaque"><b id="tot-kcal">0</b><span>kcal aprox.</span></div>
-                <div class="total-box"><b id="tot-p">0 g</b><span>proteína</span></div>
-                <div class="total-box"><b id="tot-c">0 g</b><span>carboidrato</span></div>
-                <div class="total-box"><b id="tot-g">0 g</b><span>gordura</span></div>
-              </div>
-              <ul class="resumo-lista" id="resumo-lista"></ul>
-              <input class="input-nome" id="nome-meu-prato" type="text" placeholder="Dê um nome ao seu prato (ex.: Bowl verde da casa)" maxlength="60" />
-              <button class="btn btn-primary btn-bloco" id="salvar-meu-prato" type="button">Salvar meu prato</button>
-              <p class="muted pequeno" id="msg-meu-prato" role="status"></p>
-            </aside>
-          </div>
-          <div id="meus-pratos-lista"></div>
-        </div>
-      </section>
-
-      <!-- BEBIDAS -->
-      <section id="bebidas" class="view">
-        <div class="container">
-          <p class="migalhas">Início / Bebidas</p>
-          <h1 class="titulo-pagina">Bebidas: o que realmente hidrata</h1>
-          <p class="muted medida">Nem toda bebida refrescante é sua amiga no dia a dia. A regra de ouro do Conselho Federal de Nutricionistas (CFN): <strong>sucos, água de coco ou bebidas gaseificadas não substituem a água pura</strong>. Abaixo, 9 bebidas com foto real, calorias, açúcar e cafeína comparados — para você escolher sabendo o custo de cada gole.</p>
-
-          <div id="imc-banner-bebidas" class="mt-3-5"></div>
-
-          <h2 class="secao-titulo mt-5">Comparativo rápido (valores aproximados)</h2>
-          <div class="card" style="overflow-x:auto;padding:6px 18px">
-            <table class="tabela">
-              <thead><tr><th>Bebida</th><th>Porção</th><th>Calorias</th><th>Açúcar</th><th>Cafeína</th><th>Veredito em 1 frase</th></tr></thead>
-              <tbody id="tabela-bebidas-corpo"></tbody>
-            </table>
-          </div>
-
-          <h2 class="secao-titulo">As 9 bebidas, uma a uma</h2>
-          <div class="grid-3" id="bebidas-grid" aria-busy="true"><article class="card bebida-card skel-card" aria-hidden="true"><div class="skel skel-img" style="height:165px"></div><div class="bebida-corpo"><div class="skel skel-line w70"></div><div class="skel skel-line w90"></div><div class="skel skel-line w60"></div></div></article><article class="card bebida-card skel-card" aria-hidden="true"><div class="skel skel-img" style="height:165px"></div><div class="bebida-corpo"><div class="skel skel-line w70"></div><div class="skel skel-line w90"></div><div class="skel skel-line w60"></div></div></article><article class="card bebida-card skel-card" aria-hidden="true"><div class="skel skel-img" style="height:165px"></div><div class="bebida-corpo"><div class="skel skel-line w70"></div><div class="skel skel-line w90"></div><div class="skel skel-line w60"></div></div></article></div>
-
-          <h2 class="secao-titulo">3 trocas inteligentes para essa semana</h2>
-          <div class="grid-3">
-            <article class="card dica"><h3>Refrigerante → água aromatizada</h3><p>Gás + limão + hortelã entrega a refrescância sem as ≈37 g de açúcar da lata.</p></article>
-            <article class="card dica"><h3>Suco com açúcar → fruta + água</h3><p>Coma a laranja (fibra, saciedade) e beba água: mesma vitamina, menos pico de açúcar.</p></article>
-            <article class="card dica"><h3>Café da tarde → chá de hibisco gelado</h3><p>0 kcal e sem cafeína: refresca e não atrapalha o sono como o café depois das 16h.</p></article>
-          </div>
-          <p class="aviso mt-4">Valores aproximados, por porção, para aprendizado e comparação. Cafeína, açúcar e chás podem não combinar com gestação, pressão arterial, ansiedade/sono ou medicamentos — nesse caso, converse com um médico ou nutricionista. Bebidas alcoólicas não fazem parte das recomendações deste site.</p>
-          <div class="acoes">
-            <a class="btn btn-primary" href="#pratos">Escolher um prato para acompanhar</a>
-            <a class="btn btn-outline" href="#aprender">Rever o conceito de água</a>
-          </div>
-        </div>
-      </section>
-
-      <!-- FRUTAS -->
-      <section id="frutas" class="view">
-        <div class="container">
-          <p class="migalhas">Início / Frutas</p>
-          <h1 class="titulo-pagina">Frutas: escolha com informação</h1>
-          <p class="muted medida"> Toque em uma fruta, ajuste a porção em gramas com o controle — ou digite o peso real — e veja calorias, proteína, carboidrato, gordura, fibra, açúcar natural, índice e carga glicêmica, além de vitamina C, potássio, folato e a safra brasileira. Valores aproximados por 100 g (tabelas TBCA/USDA), para você comparar e escolher melhor.</p>
-
-          <div class="frutas-layout">
-            <div class="card frutas-picker">
-              <div class="filtros frutas-filtros" style="margin-top:0;border:0;padding:0">
-                <div class="filtros-grid frutas-filtros-grid">
-                  <label><span>Buscar fruta ou benefício</span><input class="busca" id="fruta-busca" type="search" placeholder="Ex.: vitamina C, fibra, morango…" /></label>
-                  <label><span>Ordenar por</span>
-                    <select id="fruta-ordem">
-                      <option value="nome">Nome (A–Z)</option>
-                      <option value="kcal-asc">Menos calorias / 100 g</option>
-                      <option value="kcal-desc">Mais calorias / 100 g</option>
-                      <option value="fibra">Mais fibra</option>
-                      <option value="vitc">Mais vitamina C</option>
-                    </select>
-                  </label>
-                </div>
-                <div class="chips-restricao" id="fruta-categorias" role="group" aria-label="Categorias de frutas"></div>
-                <p class="pequeno muted mt-3 mb-0" id="frutas-contagem"></p>
-              </div>
-              <div class="fruta-grid" id="frutas-grid" aria-busy="true">
-                <div class="card skel-card" aria-hidden="true"><div class="skel skel-line w70"></div><div class="skel skel-line w50"></div><div class="skel skel-line w90"></div></div>
-                <div class="card skel-card" aria-hidden="true"><div class="skel skel-line w70"></div><div class="skel skel-line w50"></div><div class="skel skel-line w90"></div></div>
-              </div>
-              <p class="nota mt-3">Dica: toque no ♥ em uma fruta para salvá-la nos favoritos — ela fica a um toque na próxima visita, neste navegador.</p>
-            </div>
-            <div id="fruta-detalhe" aria-busy="true">
-              <article class="card skel-card" aria-hidden="true"><div class="skel skel-line w40"></div><div class="skel skel-line w70" style="height:26px"></div><div class="skel skel-line"></div><div class="skel skel-line w90"></div></article>
-            </div>
-          </div>
-
-          <p class="visually-hidden" id="fruta-resumo-vivo" aria-live="polite"></p>
-
-          <h2 class="secao-titulo">Ranking de calorias por 100 g</h2>
-          <p class="muted">Do mais leve ao mais calórico. Toque em qualquer linha para abrir a fruta na calculadora acima — repare que a porção habitual pode inverter a impressão: uma fatia de melancia de 280 g tem calorias parecidas com 1 banana.</p>
-          <div class="card fruta-ranking-card"><div id="fruta-ranking"></div></div>
-
-          <h2 class="secao-titulo">Fruta inteira x suco: a diferença que importa</h2>
-          <div class="grid-3">
-            <article class="card dica"><h3>Coma a fruta, não só o suco</h3><p>A fruta inteira traz fibra e saciedade; o suco concentra 3–4 frutas em um copo, sem o bagaço. Um copo de laranja (≈90 kcal) vira 1 laranja comida (≈60 kcal) com o dobro da saciedade.</p></article>
-            <article class="card dica"><h3>Porção é o 'freio' natural</h3><p>Não é a fruta que 'engorda' ou 'emagrece': é a quantidade e o contexto. 1 banana no café da manhã é diferente de uma penca de bananas no lanche — ajuste os gramas aqui e veja a conta.</p></article>
-            <article class="card dica"><h3>Diabetes e glicemia</h3><p>Índice glicêmico (IG) baixo não libera exagero, e IG alto com muita água (melancia) pode ter carga glicêmica baixa. Quem tem diabetes deve combinar fruta com fibra/proteína e seguir a orientação do seu profissional.</p></article>
-          </div>
-          <p class="aviso mt-4">Conteúdo educativo. Valores aproximados para aprendizado e comparação — variam por variedade, maturação e preparo. Quem tem diabetes, doença renal (atenção ao potássio de algumas frutas), alergias ou usa medicamentos deve conversar com médico/nutricionista antes de mudar a rotina.</p>
-          <div class="acoes">
-            <a class="btn btn-primary" href="#pratos">Usar no meu prato</a>
-            <a class="btn btn-outline" href="#bebidas">Ver sucos e bebidas comparadas</a>
-            <a class="btn btn-texto" href="#calculadora">Calcular meu IMC</a>
-          </div>
-        </div>
-      </section>
-
-      <!-- CALCULADORA -->
-      <section id="calculadora" class="view">
-        <div class="container">
-          <p class="migalhas">Início / Calculadora de IMC</p>
-          <h1 class="titulo-pagina">Calculadora de IMC</h1>
-          <p class="muted">Informe peso e altura para ver seu índice e a faixa de referência.</p>
-          <div class="calc-grid">
-            <form id="form-calc" class="card form-calc" novalidate>
-              <label>Peso (kg)<input id="peso" name="peso" type="text" inputmode="decimal" placeholder="Ex.: 70" required /></label>
-              <label>Altura (cm)<input id="altura" name="altura" type="text" inputmode="numeric" placeholder="Ex.: 170" required /></label>
-              <label>Idade (opcional)<input id="idade" name="idade" type="text" inputmode="numeric" placeholder="Ex.: 35" /></label>
-              <p id="erro-calc" class="msg erro" role="alert" hidden></p>
-              <button class="btn btn-primary btn-bloco" type="submit">Calcular IMC</button>
-              <p class="muted pequeno">Use valores atuais para um resultado mais preciso.</p>
-            </form>
-            <div class="resultado-col">
-              <div id="resultado" hidden></div>
-              <div id="resultado-vazio" class="card vazio"><p>Seu resultado aparece aqui, com o que fazer, a alimentação, os treinos e a orientação para a sua faixa. Quer ir além do número? <a href="#aprender">Aprenda os conceitos</a> e <a href="#pratos">monte seu prato</a>.</p></div>
-            </div>
-          </div>
-          <div id="ganhar-full" class="banda-full" hidden></div>
-          <div id="faixa-full" class="faixa-full" hidden></div>
-        </div>
-      </section>
-
-      <!-- BOAS PRÁTICAS -->
-      <section id="boas-praticas" class="view">
-        <div class="container">
-          <h1 class="titulo-pagina">Boas práticas para uma vida mais saudável</h1>
-          <p class="muted">Conteúdos curtos, com orientações gerais para o dia a dia.</p>
-          <div id="lista-topicos" class="grid-3"></div>
-          <h2 class="secao-titulo">Busque o seu melhor hoje</h2>
-          <div id="lista-frases" class="grid-3 frases"></div>
-        </div>
-      </section>
-
-      <!-- TEMA -->
-      <section id="tema" class="view"><div class="container" id="tema-conteudo"></div></section>
-
-      <!-- TREINOS -->
-      <section id="treinos" class="view">
-        <div class="container">
-          <h1 class="titulo-pagina">Siga seu melhor ambiente de treino.</h1>
-          <p class="muted">Escolha o ambiente que combina com a sua rotina. Os dois funcionam bem.</p>
-          <div id="treinos-estatico">
-            <div class="grid-2">
-              <article class="card treino">
-                <span class="tag">Sem equipamento</span><h2>Em casa</h2>
-                <p>Treinos com o próprio peso, em qualquer espaço. Ótimos para começar e manter a constância.</p>
-                <ul class="lista-exercicios" id="lista-casa">
-                  <li><strong>Agachamento</strong><span>Pernas e glúteos</span></li>
-                  <li><strong>Flexão de braço</strong><span>Peito, ombros e braços</span></li>
-                  <li><strong>Prancha</strong><span>Core e postura</span></li>
-                  <li><strong>Afundo</strong><span>Pernas e equilíbrio</span></li>
-                  <li><strong>Caminhada ou corrida leve</strong><span>Condicionamento</span></li>
-                </ul>
-              </article>
-              <article class="card treino treino-escuro">
-                <span class="tag">Com equipamentos</span><h2>Na academia</h2>
-                <p>Máquinas e pesos livres permitem progredir com controle. Peça orientação para ajustar as cargas.</p>
-                <ul class="lista-exercicios" id="lista-academia">
-                  <li><strong>Leg press</strong><span>Pernas</span></li>
-                  <li><strong>Supino na máquina</strong><span>Peito</span></li>
-                  <li><strong>Puxada na polia</strong><span>Costas</span></li>
-                  <li><strong>Remada</strong><span>Costas e postura</span></li>
-                  <li><strong>Esteira ou bicicleta</strong><span>Condicionamento</span></li>
-                </ul>
-              </article>
-            </div>
-          </div>
-          <h2 class="secao-titulo">Como começar</h2>
-          <div class="grid-3">
-            <article class="card dica"><h3>1. Escolha o ambiente</h3><p>Pense na rotina, no tempo disponível e no que você gosta de fazer.</p></article>
-            <article class="card dica"><h3>2. Comece devagar</h3><p>Priorize a execução correta e aumente a intensidade aos poucos.</p></article>
-            <article class="card dica"><h3>3. Mantenha a constância</h3><p>Dias fixos na semana ajudam a criar o hábito e a sentir a evolução.</p></article>
-          </div>
-          <p class="aviso">Antes de começar, consulte um médico, principalmente se tiver alguma condição de saúde.</p>
-        </div>
-      </section>
-
-      <!-- ENTRAR / CADASTRAR -->
-      <section id="entrar" class="view">
-        <div class="container estreito">
-          <div class="card auth-card">
-            <p class="msg aviso-login" role="note">Protótipo local: seus dados (incluindo a senha) ficam apenas neste navegador.</p>
-            <div class="tabs">
-              <button class="tab ativo" data-aba="entrar" type="button" aria-pressed="true">Entrar</button>
-              <button class="tab" data-aba="cadastrar" type="button" aria-pressed="false">Criar conta</button>
-            </div>
-            <p id="aviso-entrar" class="msg aviso-login" hidden></p>
-            <p id="msg-auth" class="msg" role="alert" hidden></p>
-            <form id="form-entrar" novalidate>
-              <h1 class="titulo-auth">Bem-vindo de volta</h1>
-              <label>E-mail<input id="login-email" type="email" autocomplete="email" required /></label>
-              <label>Senha<input id="login-senha" type="password" autocomplete="current-password" required /></label>
-              <button class="btn btn-primary btn-bloco" type="submit">Entrar</button>
-            </form>
-            <form id="form-cadastrar" novalidate hidden>
-              <h1 class="titulo-auth">Crie sua conta</h1>
-              <label>Nome<input id="cad-nome" type="text" autocomplete="name" required /></label>
-              <label>E-mail<input id="cad-email" type="email" autocomplete="email" required /></label>
-              <label>Senha (mín. 6 caracteres)<input id="cad-senha" type="password" autocomplete="new-password" minlength="6" required /></label>
-              <button class="btn btn-primary btn-bloco" type="submit">Criar conta</button>
-            </form>
-            <p class="muted pequeno">Protótipo local: seus dados ficam no seu navegador. <strong>Não precisa de conta</strong> para aprender e montar pratos.</p>
-          </div>
-        </div>
-      </section>
-
-      <!-- HISTÓRICO -->
-      <section id="historico" class="view">
-        <div class="container">
-          <h1 class="titulo-pagina">Meu histórico</h1>
-          <p class="muted">Seus cálculos de IMC salvos neste navegador.</p>
-          <div class="card" id="lista-historico"></div>
-          <button id="limpar-historico" class="btn btn-outline" type="button">Apagar histórico</button>
-        </div>
-      </section>
-    </main>
-
-    <footer class="site-footer">
-      <div class="container rodape">
+      <div class="wrap"><div class="imc-strip" id="homeImc">
         <div>
-          <div class="brand brand-light"><img src="assets/logo.png" alt="" width="40" height="40" /><span>HealthMeta</span></div>
-          <p class="slogan">Sua meta, seu centro, sua força.</p>
-          <p>Aprenda, monte seu prato e mova-se — do seu jeito.</p>
-          <p class="rodape-nota">Conteúdo educativo. Não substitui orientação médica ou de nutricionista.</p>
+          <h2>Calcule seu IMC e veja a faixa de referência</h2>
+          <p class="muted">Leva menos de um minuto. O resultado ajusta as sugestões de pratos e bebidas neste navegador.</p>
         </div>
-        <div>
-          <h4>Navegar</h4>
-          <a href="#inicio">Início</a>
-          <a href="#aprender">Aprender</a>
-          <a href="#frutas">Frutas</a>
-          <a href="#pratos">Meu prato</a>
-          <a href="#bebidas">Bebidas</a>
-          <a href="#calculadora">Calculadora de IMC</a>
-          <a href="#treinos">Treinos</a>
-          <a href="#boas-praticas">Boas práticas</a>
+        <a class="btn btn-impact" href="#calculadora">Calcular meu IMC</a>
+      </div></div>
+
+      <div class="wrap faq">
+        <h2>Perguntas frequentes</h2>
+        <details>
+          <summary>O HealthMeta substitui um nutricionista?</summary>
+          <p>Não. O site ensina conceitos e inspira pratos. Para um plano individual, restrições de saúde ou objetivos específicos, procure um nutricionista. Exames e sintomas são para um médico.</p>
+        </details>
+        <details>
+          <summary>Preciso criar conta para usar?</summary>
+          <p>Não. Você pode aprender, explorar pratos e montar o seu sem cadastro. A conta serve só para guardar o histórico de IMC neste navegador.</p>
+        </details>
+        <details>
+          <summary>As calorias são exatas?</summary>
+          <p>São valores aproximados por porção, para comparar e entender proporções. Preparo, marca e tamanho da porção mudam o resultado.</p>
+        </details>
+        <details>
+          <summary>Carboidrato engorda?</summary>
+          <p>Não sozinho. O peso depende do equilíbrio entre energia consumida e gasta, e dos hábitos como um todo. O carboidrato é a principal fonte de energia do corpo. Qualidade e quantidade fazem diferença: integrais têm mais fibra.</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- ============ APRENDER ============ -->
+    <section class="view" id="v-aprender" data-view="aprender" aria-labelledby="t-aprender">
+      <div class="wrap page-pad">
+        <header class="page-head">
+          <h1 id="t-aprender" class="page-title">O que cada nutriente faz no seu corpo</h1>
+          <p class="muted page-lede">Seis conceitos, explicados sem jargão, com uma dica para aplicar hoje. Escolha um para ler.</p>
+        </header>
+
+        <div class="learn">
+          <div class="tabs-vertical" role="tablist" aria-label="Conceitos" id="conceitosNav"></div>
+          <article class="learn-panel" id="conceitoPainel" aria-live="polite"></article>
         </div>
-        <div>
-          <h4>Recursos e fontes</h4>
-          <a href="#aprender">Conceitos de nutrição</a>
-          <a href="#aprender">Referências que inspiram o cardápio</a>
-          <a href="#frutas">Ranking de frutas</a>
-          <a href="#bebidas">Comparativo de bebidas</a>
-          <a href="#pratos">Montar meu prato</a>
-          <a href="#historico">Meu histórico de IMC</a>
+
+        <div class="plate-ref">
+          <div>
+            <h2>O prato de referência</h2>
+            <p class="muted">Um ponto de partida visual, usado em educação nutricional. Necessidades variam por idade, saúde, rotina e objetivo.</p>
+          </div>
+          <div class="plate-bar" role="img" aria-label="Metade vegetais, um quarto proteína e um quarto carboidrato">
+            <div class="pb-veg"><b>½</b> Vegetais <small>verduras, legumes, salada</small></div>
+            <div class="pb-prot"><b>¼</b> Proteína <small>frango, peixe, feijão, ovos</small></div>
+            <div class="pb-carb"><b>¼</b> Carboidrato <small>arroz integral, batata, massa</small></div>
+          </div>
         </div>
-        <div>
-          <h4>Confiança</h4>
-          <p class="rodape-nota">Valores nutricionais aproximados, com base em TBCA/USDA, no Guia Alimentar brasileiro e no prato de Harvard.</p>
-          <a href="#entrar">Entrar / criar conta</a>
-          <p class="rodape-nota">Protótipo local: seus dados ficam no seu navegador.</p>
+
+        <div class="section-head">
+          <h2>De onde vêm as sugestões</h2>
+        </div>
+        <p class="muted medida">As proporções e os pratos se inspiram em fontes públicas e em restaurantes conhecidos. São inspirações, não endossos.</p>
+        <ul class="ref-list" id="refLista"></ul>
+      </div>
+    </section>
+
+    <!-- ============ FRUTAS ============ -->
+    <section class="view" id="v-frutas" data-view="frutas" aria-labelledby="t-frutas">
+      <div class="wrap page-pad">
+        <header class="page-head">
+          <h1 id="t-frutas" class="page-title">Frutas, com a porção que você come</h1>
+          <p class="muted page-lede">Morango tem 32 kcal a cada 100 g, e a banana tem 89. Escolha uma fruta e ajuste os gramas para ver calorias, fibra, açúcar e micronutrientes.</p>
+        </header>
+
+        <div class="toolbar">
+          <label class="field field-search">
+            <span>Buscar fruta</span>
+            <input id="frutaBusca" type="search" placeholder="Ex.: manga, abacaxi…" autocomplete="off" />
+          </label>
+          <div class="seg" id="frutaCats" role="group" aria-label="Categoria"></div>
+          <label class="field field-select">
+            <span>Ordenar</span>
+            <select id="frutaOrdem">
+              <option value="nome">Nome</option>
+              <option value="kcal">Menos calorias por 100 g</option>
+              <option value="fibra">Mais fibra por 100 g</option>
+              <option value="ig">Menor índice glicêmico</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="fruit-layout">
+          <ul class="fruit-list" id="frutaLista" aria-label="Lista de frutas"></ul>
+          <article class="fruit-detail" id="frutaDetalhe" aria-live="polite"></article>
         </div>
       </div>
-      <div class="container">
-        <p class="aviso-rodape">Conteúdo informativo e educativo. Não substitui a orientação de médicos, nutricionistas ou profissionais de educação física. Valores nutricionais dos pratos e bebidas são aproximados. Fotos: Pexels, Flickr, Wikimedia Commons e StockSnap.</p>
-      </div>
-    </footer>
+    </section>
 
-    <dialog id="prato-dialog" aria-labelledby="dialog-titulo">
-      <div class="dialog-corpo" id="prato-dialog-conteudo"></div>
-    </dialog>
+    <!-- ============ PRATOS ============ -->
+    <section class="view" id="v-pratos" data-view="pratos" aria-labelledby="t-pratos">
+      <div class="wrap page-pad">
+        <header class="page-head">
+          <h1 id="t-pratos" class="page-title">Pratos para inspirar, ou um prato seu</h1>
+          <p class="muted page-lede">Filtre por cozinha, tempo e restrição, e favorite o que gostar. Depois, monte o seu combinando cinco grupos, com os macros somados na hora.</p>
+          <p class="imc-note" id="pratosImc" hidden></p>
+        </header>
 
-    <dialog id="apagar-dialog" aria-labelledby="apagar-titulo">
-      <form id="form-apagar" class="dialog-corpo" novalidate>
-        <h2 id="apagar-titulo">Apagar sua conta?</h2>
-        <p class="muted">Isso remove seu cadastro, seu histórico de IMC e a sessão <strong>neste navegador</strong>. Não dá para desfazer.</p>
-        <label>Confirme sua senha<input id="apagar-senha" type="password" autocomplete="current-password" required /></label>
-        <p id="erro-apagar" class="msg erro" role="alert" hidden></p>
-        <div class="acoes">
-          <button class="btn btn-outline" type="button" id="apagar-cancelar">Cancelar</button>
-          <button class="btn btn-primary" type="submit">Apagar minha conta</button>
+        <div class="toolbar">
+          <label class="field field-search">
+            <span>Buscar prato ou ingrediente</span>
+            <input id="pratoBusca" type="search" placeholder="Ex.: frango, curry, abóbora" autocomplete="off" />
+          </label>
+          <label class="field field-select">
+            <span>Cozinha</span>
+            <select id="pratoCozinha"><option value="">Todas</option></select>
+          </label>
+          <label class="field field-select">
+            <span>Tempo</span>
+            <select id="pratoTempo">
+              <option value="0">Qualquer</option>
+              <option value="15">Até 15 min</option>
+              <option value="25">Até 25 min</option>
+              <option value="35">Até 35 min</option>
+            </select>
+          </label>
         </div>
-      </form>
-    </dialog>
+        <div class="chips" id="pratoChips" role="group" aria-label="Restrições e favoritos">
+          <button type="button" class="chip" data-r="vegetariano" aria-pressed="false">Vegetariano</button>
+          <button type="button" class="chip" data-r="vegano" aria-pressed="false">Vegano</button>
+          <button type="button" class="chip" data-r="sem-gluten" aria-pressed="false">Sem glúten</button>
+          <button type="button" class="chip" data-r="sem-lactose" aria-pressed="false">Sem lactose</button>
+          <button type="button" class="chip" data-r="favoritos" aria-pressed="false">Só favoritos</button>
+          <button type="button" class="chip chip-clear" id="pratoLimpar">Limpar</button>
+        </div>
+        <p class="muted small" id="pratoContagem" aria-live="polite"></p>
 
-    <script src="js/data.js"></script>
-    <script src="js/app.js"></script>
-  </body>
+        <div class="dish-rows" id="pratoLista"></div>
+
+        <div class="builder-head">
+          <h2 id="montador-titulo">Monte o seu prato</h2>
+          <p class="muted">Escolha uma opção em cada grupo. Valores aproximados por porção.</p>
+        </div>
+
+        <div class="builder">
+          <form class="builder-groups" id="montadorForm" aria-labelledby="montador-titulo"></form>
+          <aside class="builder-summary" aria-live="polite" aria-label="Resumo do prato">
+            <p class="summary-kcal"><b id="tKcal">0</b> <span>kcal aproximadas</span></p>
+            <div class="macro-bar" id="macroBar" role="img" aria-label="Divisão das calorias entre proteína, carboidrato e gordura">
+              <span class="mb-p"></span><span class="mb-c"></span><span class="mb-g"></span>
+            </div>
+            <dl class="macro-list">
+              <div><dt><i class="dot dot-p"></i>Proteína</dt><dd id="tP">0 g</dd></div>
+              <div><dt><i class="dot dot-c"></i>Carboidrato</dt><dd id="tC">0 g</dd></div>
+              <div><dt><i class="dot dot-g"></i>Gordura</dt><dd id="tG">0 g</dd></div>
+            </dl>
+            <ul class="summary-items" id="resumoItens"></ul>
+            <label class="field">
+              <span>Nome do seu prato</span>
+              <input id="nomeMeuPrato" type="text" maxlength="60" placeholder="Ex.: Bowl verde da semana" />
+            </label>
+            <button class="btn btn-impact btn-block" id="salvarMeuPrato" type="button">Salvar meu prato</button>
+            <p class="small muted" id="msgMeuPrato" role="status"></p>
+          </aside>
+        </div>
+
+        <div class="saved" id="meusPratos"></div>
+      </div>
+    </section>
+
+    <!-- ============ BEBIDAS ============ -->
+    <section class="view" id="v-bebidas" data-view="bebidas" aria-labelledby="t-bebidas">
+      <div class="wrap page-pad">
+        <header class="page-head">
+          <h1 id="t-bebidas" class="page-title">O que você bebe, em números</h1>
+          <p class="muted page-lede">Para o Conselho Federal de Nutricionistas (CFN), sucos, água de coco e bebidas gaseificadas não substituem a água pura. Compare abaixo o custo de cada copo.</p>
+          <p class="imc-note" id="bebidasImc" hidden></p>
+        </header>
+
+        <div class="table-wrap">
+          <table class="compare">
+            <caption>Valores aproximados por porção</caption>
+            <thead>
+              <tr><th scope="col">Bebida</th><th scope="col">Porção</th><th scope="col">Calorias</th><th scope="col">Açúcar</th><th scope="col">Cafeína</th></tr>
+            </thead>
+            <tbody id="bebidasTabela"></tbody>
+          </table>
+        </div>
+
+        <div class="drink-list" id="bebidasLista"></div>
+      </div>
+    </section>
+
+    <!-- ============ CALCULADORA ============ -->
+    <section class="view" id="v-calculadora" data-view="calculadora" aria-labelledby="t-calc">
+      <div class="wrap page-pad">
+        <header class="page-head">
+          <h1 id="t-calc" class="page-title">Calculadora de IMC</h1>
+          <p class="muted page-lede">O IMC é uma referência geral. Ele não separa massa muscular de gordura e não substitui uma avaliação de saúde.</p>
+        </header>
+
+        <div class="calc">
+          <form class="calc-form" id="imcForm" novalidate>
+            <label class="field">
+              <span>Peso (kg)</span>
+              <input id="imcPeso" name="peso" type="number" inputmode="decimal" step="0.1" min="20" max="300" placeholder="Ex.: 70" required />
+            </label>
+            <label class="field">
+              <span>Altura (cm)</span>
+              <input id="imcAltura" name="altura" type="number" inputmode="numeric" step="1" min="100" max="250" placeholder="Ex.: 172" required />
+            </label>
+            <p class="field-error" id="imcErro" role="alert" hidden></p>
+            <button class="btn btn-primary" type="submit">Calcular</button>
+            <p class="small muted" id="imcSalvoMsg"></p>
+          </form>
+
+          <div class="calc-result" id="imcResultado" aria-live="polite">
+            <p class="muted">Informe peso e altura para ver a faixa de referência e um plano geral.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ TREINOS ============ -->
+    <section class="view" id="v-treinos" data-view="treinos" aria-labelledby="t-treinos">
+      <div class="wrap page-pad">
+        <header class="page-head">
+          <h1 id="t-treinos" class="page-title">Treinos em casa e na academia</h1>
+          <p class="muted page-lede" id="treinosLede"></p>
+        </header>
+        <div class="seg" id="treinoAba" role="tablist" aria-label="Local do treino">
+          <button type="button" role="tab" aria-selected="true" data-aba="casa" class="seg-btn is-on">Em casa</button>
+          <button type="button" role="tab" aria-selected="false" data-aba="academia" class="seg-btn">Academia</button>
+        </div>
+        <div id="treinoConteudo" class="train"></div>
+      </div>
+    </section>
+
+    <!-- ============ BOAS PRÁTICAS ============ -->
+    <section class="view" id="v-boas-praticas" data-view="boas-praticas" aria-labelledby="t-bp">
+      <div class="wrap page-pad" id="bpConteudo"></div>
+    </section>
+
+    <!-- ============ ENTRAR ============ -->
+    <section class="view" id="v-entrar" data-view="entrar" aria-labelledby="t-entrar">
+      <div class="wrap page-pad narrow">
+        <h1 id="t-entrar" class="page-title">Guarde seu histórico de IMC</h1>
+        <p class="muted">A conta fica só neste navegador. Sem ela, todo o resto do site continua disponível.</p>
+        <div class="seg" role="tablist" aria-label="Entrar ou criar conta">
+          <button type="button" role="tab" class="seg-btn is-on" data-auth-tab="entrar" aria-selected="true">Entrar</button>
+          <button type="button" role="tab" class="seg-btn" data-auth-tab="criar" aria-selected="false">Criar conta</button>
+        </div>
+        <form class="auth-form" id="loginForm">
+          <label class="field"><span>E-mail</span><input name="email" type="email" autocomplete="email" required /></label>
+          <label class="field"><span>Senha</span><input name="senha" type="password" autocomplete="current-password" required /></label>
+          <button class="btn btn-primary" type="submit">Entrar</button>
+        </form>
+        <form class="auth-form" id="cadForm" hidden>
+          <label class="field"><span>Nome</span><input name="nome" type="text" autocomplete="name" required /></label>
+          <label class="field"><span>E-mail</span><input name="email" type="email" autocomplete="email" required /></label>
+          <label class="field"><span>Senha (mínimo de 6 caracteres)</span><input name="senha" type="password" minlength="6" autocomplete="new-password" required /></label>
+          <button class="btn btn-primary" type="submit">Criar conta</button>
+        </form>
+        <p class="field-error" id="authMsg" role="alert" hidden></p>
+      </div>
+    </section>
+
+    <!-- ============ HISTÓRICO ============ -->
+    <section class="view" id="v-historico" data-view="historico" aria-labelledby="t-hist">
+      <div class="wrap page-pad">
+        <header class="page-head">
+          <h1 id="t-hist" class="page-title">Seu histórico de IMC</h1>
+          <p class="muted page-lede" id="histResumo"></p>
+        </header>
+        <div class="table-wrap">
+          <table class="compare">
+            <caption>Cálculos salvos neste navegador</caption>
+            <thead><tr><th scope="col">Data</th><th scope="col">Peso</th><th scope="col">Altura</th><th scope="col">IMC</th><th scope="col">Faixa</th></tr></thead>
+            <tbody id="histTabela"></tbody>
+          </table>
+        </div>
+        <div class="account-actions">
+          <button class="btn btn-ghost" type="button" id="limparHist">Limpar histórico</button>
+          <button class="btn btn-ghost danger" type="button" id="apagarConta">Apagar minha conta</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap foot">
+      <div>
+        <p class="brand-foot">HealthMeta</p>
+        <p class="muted small">Conteúdo educativo sobre alimentação, atividade física e hidratação. Gratuito, sem cadastro obrigatório.</p>
+      </div>
+      <nav class="foot-nav" aria-label="Rodapé">
+        <a href="#aprender">Aprender</a>
+        <a href="#frutas">Frutas</a>
+        <a href="#pratos">Meu prato</a>
+        <a href="#bebidas">Bebidas</a>
+        <a href="#calculadora">IMC</a>
+        <a href="#boas-praticas">Boas práticas</a>
+      </nav>
+      <p class="small muted foot-aviso">Os valores nutricionais são aproximados. Não substitui orientação de médicos, nutricionistas ou profissionais de educação física.</p>
+    </div>
+  </footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
 </html>
