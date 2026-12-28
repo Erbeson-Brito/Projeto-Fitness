@@ -174,8 +174,10 @@
   }
 
   function fecharMenu() {
-    $("#siteNav").classList.remove("is-open");
-    $("#navToggle").setAttribute("aria-expanded", "false");
+    const nav = $("#siteNav");
+    const nt = $("#navToggle");
+    if (nav) nav.classList.remove("is-open");
+    if (nt) nt.setAttribute("aria-expanded", "false");
   }
 
   /* ---------- imagens e cartões de prato ---------- */
@@ -738,19 +740,17 @@
     document.documentElement.setAttribute("data-theme", escuro ? "dark" : "light");
   }
   function initTema() {
-    const sel = $("#themeSel");
-    let pref = store.get(TEMA_KEY, "system");
-    if (!["dark", "light", "system"].includes(pref)) pref = "system";
-    sel.value = pref;
-    aplicarTema(pref);
-    sel.addEventListener("change", (e) => {
-      pref = e.target.value;
+    const btn = $("#themeToggle");
+    let pref = store.get(TEMA_KEY, "light");
+    if (pref !== "dark" && pref !== "light") pref = "light";
+    document.documentElement.setAttribute("data-theme", pref);
+    btn.setAttribute("aria-pressed", pref === "dark");
+    btn.addEventListener("click", () => {
+      pref = pref === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", pref);
+      btn.setAttribute("aria-pressed", pref === "dark");
       store.set(TEMA_KEY, pref);
-      aplicarTema(pref);
     });
-    if (mqEscuro && mqEscuro.addEventListener) {
-      mqEscuro.addEventListener("change", () => { if (pref === "system") aplicarTema("system"); });
-    }
   }
 
   function init() {
@@ -762,11 +762,14 @@
     initTreinos();
     initEntrar();
     initHistorico();
-    $("#navToggle").addEventListener("click", () => {
-      const abriu = !$("#siteNav").classList.contains("is-open");
-      $("#siteNav").classList.toggle("is-open", abriu);
-      $("#navToggle").setAttribute("aria-expanded", abriu ? "true" : "false");
-    });
+    const nt = $("#navToggle");
+    if (nt) {
+      nt.addEventListener("click", () => {
+        const abriu = !$("#siteNav").classList.contains("is-open");
+        $("#siteNav").classList.toggle("is-open", abriu);
+        nt.setAttribute("aria-expanded", abriu ? "true" : "false");
+      });
+    }
     window.addEventListener("hashchange", rotear);
     rotear();
   }

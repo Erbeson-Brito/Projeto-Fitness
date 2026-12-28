@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#2B2D7C" />
+  <meta name="theme-color" content="#0F172A" />
   <title>HealthMeta: educação alimentar gratuita e prática</title>
   <meta name="description" content="Conceitos de nutrição em linguagem simples, frutas com porções calculadas, bebidas comparadas e um montador de prato. Gratuito e sem cadastro." />
   <meta property="og:type" content="website" />
@@ -15,12 +15,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://images.pexels.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=Fraunces:opsz,wght@9..144,400..700&display=swap" rel="stylesheet" />
   <script>
     (function () {
       try {
-        var p = localStorage.getItem("healthmeta_tema") || "system";
-        var dark = p === "dark" || (p === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        var p = localStorage.getItem("healthmeta_tema") || "light";
+        var dark = p === "dark";
         document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
       } catch (e) {}
     })();
@@ -32,16 +32,11 @@
   <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
 
   <header class="site-header">
-    <div class="wrap bar">
+    <div class="bar">
       <a class="brand" href="#inicio" aria-label="HealthMeta, página inicial">
-        <img class="logo logo-light" src="assets/logo.png" width="30" height="30" alt="" />
-        <img class="logo logo-dark" src="assets/logo-dark.png" width="30" height="30" alt="" />
+        <img class="logo" src="assets/logo.png" width="32" height="32" alt="" />
         <span>HealthMeta</span>
       </a>
-
-      <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="siteNav">
-        <span class="nav-toggle-label">Menu</span>
-      </button>
 
       <nav class="site-nav" id="siteNav" aria-label="Principal">
         <a href="#aprender" data-link="aprender">Aprender</a>
@@ -55,14 +50,10 @@
       </nav>
 
       <div class="account" id="account">
-        <label class="theme-sel">
-          <span class="visually-hidden">Tema</span>
-          <select id="themeSel" aria-label="Tema da página">
-            <option value="dark">Modo Escuro</option>
-            <option value="light">Modo Claro</option>
-            <option value="system">Padrão do Dispositivo</option>
-          </select>
-        </label>
+        <button class="theme-toggle" id="themeToggle" type="button" aria-label="Alternar tema" aria-pressed="false">
+          <span class="theme-toggle-thumb"></span>
+          <span class="visually-hidden" id="themeToggleLabel">Alternar tema</span>
+        </button>
         <a class="btn btn-ghost btn-sm" href="#entrar" id="entrarLink">Entrar</a>
         <div class="account-user" id="accountUser" hidden>
           <span class="avatar" id="avatar" aria-hidden="true"></span>
@@ -87,19 +78,19 @@
     <section class="view" id="v-inicio" data-view="inicio" aria-labelledby="t-inicio">
       <div class="wrap hero">
         <div class="hero-copy">
-          <h1 id="t-inicio">Saiba o que está no seu prato, sem complicação.</h1>
-          <p class="lead">Explique a você mesmo o papel de cada nutriente, compare frutas e bebidas com números aproximados e monte refeições do seu jeito. Depois de calcular o IMC, as sugestões se ajustam à sua faixa.</p>
+          <h1 id="t-inicio">Saiba o que está no seu prato.</h1>
+          <p class="lead">Conceitos de nutrição em linguagem simples, frutas com porções calculadas, bebidas comparadas e um montador de prato. Gratuito, sem cadastro.</p>
           <div class="actions">
-            <a class="btn btn-impact" href="#pratos">Montar um prato</a>
+            <a class="btn btn-primary" href="#pratos">Montar um prato</a>
             <a class="btn btn-ghost" href="#aprender">Começar pelos conceitos</a>
           </div>
-          <p class="fineprint">Conteúdo educativo, gratuito e sem cadastro. Não substitui um nutricionista ou médico.</p>
+          <p class="fineprint">Conteúdo educativo. Não substitui um nutricionista ou médico.</p>
         </div>
         <figure class="hero-media">
           <div class="media media-hero">
             <img src="https://images.pexels.com/photos/34227769/pexels-photo-34227769.jpeg?auto=compress&cs=tinysrgb&w=1200" alt="Prato com frango grelhado, batata-doce, couve e arroz" width="1200" height="1500" fetchpriority="high" />
           </div>
-          <figcaption>Almoço de referência: metade vegetais, um quarto proteína e um quarto carboidrato. É um ponto de partida, não uma regra rígida.</figcaption>
+          <figcaption>Almoço de referência: metade vegetais, um quarto proteína e um quarto carboidrato.</figcaption>
         </figure>
       </div>
 
@@ -118,35 +109,39 @@
           <p class="muted">Cada seção responde a uma dúvida diferente. Escolha a que faz mais sentido hoje.</p>
         </div>
         <ul class="index-list">
-          <li><a href="#aprender"><strong>O que cada nutriente faz</strong><span>Proteína, carboidrato, gordura, fibras, micronutrientes e água, explicados sem jargão.</span></a></li>
-          <li><a href="#frutas"><strong>Quanto tem em cada fruta</strong><span>Calorias, fibra, açúcar e micronutrientes para a porção que você escolher.</span></a></li>
+          <li><a href="#aprender"><strong>O que cada nutriente faz</strong><span>Proteína, carboidrato, gordura, fibras, micronutrientes e água.</span></a></li>
+          <li><a href="#frutas"><strong>Quanto tem em cada fruta</strong><span>Calorias, fibra, açúcar e micronutrientes por porção.</span></a></li>
           <li><a href="#pratos"><strong>Pratos e montagem</strong><span>Receitas por cozinha e restrição, ou um prato montado com cinco escolhas.</span></a></li>
           <li><a href="#bebidas"><strong>O que você bebe</strong><span>Açúcar e cafeína de nove bebidas comuns, lado a lado.</span></a></li>
-          <li><a href="#calculadora"><strong>Seu IMC e um plano geral</strong><span>Faixa de referência e orientações gerais para cada situação.</span></a></li>
+          <li><a href="#calculadora"><strong>Seu IMC e um plano geral</strong><span>Faixa de referência e orientações para cada situação.</span></a></li>
+          <li><a href="#treinos"><strong>Treinos em casa e na academia</strong><span>Exercícios ajustados à sua faixa de IMC.</span></a></li>
+          <li><a href="#boas-praticas"><strong>Boas práticas</strong><span>Alimentação, movimento, água e sono.</span></a></li>
         </ul>
       </div>
 
       <div class="wrap">
         <div class="section-head">
           <h2>Pratos para começar</h2>
-          <a class="text-link" href="#pratos">Ver todos os 14 pratos</a>
+          <a class="text-link" href="#pratos">Ver todos os pratos</a>
         </div>
         <div class="dish-rows" id="homePratos"></div>
       </div>
 
-      <div class="wrap"><div class="imc-strip" id="homeImc">
-        <div>
-          <h2>Calcule seu IMC e veja a faixa de referência</h2>
-          <p class="muted">Leva menos de um minuto. O resultado ajusta as sugestões de pratos e bebidas neste navegador.</p>
+      <div class="wrap">
+        <div class="imc-strip" id="homeImc">
+          <div>
+            <h2>Calcule seu IMC</h2>
+            <p class="muted">Leva menos de um minuto. O resultado ajusta as sugestões de pratos e bebidas.</p>
+          </div>
+          <a class="btn btn-primary" href="#calculadora">Calcular meu IMC</a>
         </div>
-        <a class="btn btn-impact" href="#calculadora">Calcular meu IMC</a>
-      </div></div>
+      </div>
 
       <div class="wrap faq">
         <h2>Perguntas frequentes</h2>
         <details>
           <summary>O HealthMeta substitui um nutricionista?</summary>
-          <p>Não. O site ensina conceitos e inspira pratos. Para um plano individual, restrições de saúde ou objetivos específicos, procure um nutricionista. Exames e sintomas são para um médico.</p>
+          <p>Não. O site ensina conceitos e inspira pratos. Para um plano individual, procure um nutricionista.</p>
         </details>
         <details>
           <summary>Preciso criar conta para usar?</summary>
@@ -156,10 +151,6 @@
           <summary>As calorias são exatas?</summary>
           <p>São valores aproximados por porção, para comparar e entender proporções. Preparo, marca e tamanho da porção mudam o resultado.</p>
         </details>
-        <details>
-          <summary>Carboidrato engorda?</summary>
-          <p>Não sozinho. O peso depende do equilíbrio entre energia consumida e gasta, e dos hábitos como um todo. O carboidrato é a principal fonte de energia do corpo. Qualidade e quantidade fazem diferença: integrais têm mais fibra.</p>
-        </details>
       </div>
     </section>
 
@@ -167,8 +158,8 @@
     <section class="view" id="v-aprender" data-view="aprender" aria-labelledby="t-aprender">
       <div class="wrap page-pad">
         <header class="page-head">
-          <h1 id="t-aprender" class="page-title">O que cada nutriente faz no seu corpo</h1>
-          <p class="muted page-lede">Seis conceitos, explicados sem jargão, com uma dica para aplicar hoje. Escolha um para ler.</p>
+          <h1 id="t-aprender" class="page-title">O que cada nutriente faz</h1>
+          <p class="muted page-lede">Seis conceitos, explicados sem jargão, com uma dica para aplicar hoje.</p>
         </header>
 
         <div class="learn">
@@ -179,7 +170,7 @@
         <div class="plate-ref">
           <div>
             <h2>O prato de referência</h2>
-            <p class="muted">Um ponto de partida visual, usado em educação nutricional. Necessidades variam por idade, saúde, rotina e objetivo.</p>
+            <p class="muted">Um ponto de partida visual. Necessidades variam por idade, saúde, rotina e objetivo.</p>
           </div>
           <div class="plate-bar" role="img" aria-label="Metade vegetais, um quarto proteína e um quarto carboidrato">
             <div class="pb-veg"><b>½</b> Vegetais <small>verduras, legumes, salada</small></div>
@@ -201,7 +192,7 @@
       <div class="wrap page-pad">
         <header class="page-head">
           <h1 id="t-frutas" class="page-title">Frutas, com a porção que você come</h1>
-          <p class="muted page-lede">Morango tem 32 kcal a cada 100 g, e a banana tem 89. Escolha uma fruta e ajuste os gramas para ver calorias, fibra, açúcar e micronutrientes.</p>
+          <p class="muted page-lede">Escolha uma fruta e ajuste os gramas para ver calorias, fibra, açúcar e micronutrientes.</p>
         </header>
 
         <div class="toolbar">
@@ -233,7 +224,7 @@
       <div class="wrap page-pad">
         <header class="page-head">
           <h1 id="t-pratos" class="page-title">Pratos para inspirar, ou um prato seu</h1>
-          <p class="muted page-lede">Filtre por cozinha, tempo e restrição, e favorite o que gostar. Depois, monte o seu combinando cinco grupos, com os macros somados na hora.</p>
+          <p class="muted page-lede">Filtre por cozinha, tempo e restrição, e favorite o que gostar. Depois, monte o seu combinando cinco grupos.</p>
           <p class="imc-note" id="pratosImc" hidden></p>
         </header>
 
@@ -290,7 +281,7 @@
               <span>Nome do seu prato</span>
               <input id="nomeMeuPrato" type="text" maxlength="60" placeholder="Ex.: Bowl verde da semana" />
             </label>
-            <button class="btn btn-impact btn-block" id="salvarMeuPrato" type="button">Salvar meu prato</button>
+            <button class="btn btn-primary btn-block" id="salvarMeuPrato" type="button">Salvar meu prato</button>
             <p class="small muted" id="msgMeuPrato" role="status"></p>
           </aside>
         </div>
@@ -304,7 +295,7 @@
       <div class="wrap page-pad">
         <header class="page-head">
           <h1 id="t-bebidas" class="page-title">O que você bebe, em números</h1>
-          <p class="muted page-lede">Para o Conselho Federal de Nutricionistas (CFN), sucos, água de coco e bebidas gaseificadas não substituem a água pura. Compare abaixo o custo de cada copo.</p>
+          <p class="muted page-lede">Compare abaixo o custo de cada copo: calorias, açúcar e cafeína.</p>
           <p class="imc-note" id="bebidasImc" hidden></p>
         </header>
 
@@ -327,7 +318,7 @@
       <div class="wrap page-pad">
         <header class="page-head">
           <h1 id="t-calc" class="page-title">Calculadora de IMC</h1>
-          <p class="muted page-lede">O IMC é uma referência geral. Ele não separa massa muscular de gordura e não substitui uma avaliação de saúde.</p>
+          <p class="muted page-lede">O IMC é uma referência geral. Não substitui uma avaliação de saúde.</p>
         </header>
 
         <div class="calc">
@@ -346,7 +337,7 @@
           </form>
 
           <div class="calc-result" id="imcResultado" aria-live="polite">
-            <p class="muted">Informe peso e altura para ver a faixa de referência e um plano geral.</p>
+            <p class="muted">Informe peso e altura para ver a faixa de referência.</p>
           </div>
         </div>
       </div>
