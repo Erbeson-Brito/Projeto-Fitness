@@ -15,7 +15,7 @@
   --surface: #ffffff;
   --surface-2: #f3f1ea;
   --ink: #141813;
-  --ink-2: #a0a6b0;
+  --ink-2: #4a5048;
   --muted: #5c6259;
   --pine-text: #1e3a8a;
   --pine-text-strong: #14255a;
@@ -62,7 +62,7 @@ html[data-theme="dark"] {
   --pine-ink: #2a3b7a;
   --pine-tint: #2a2a4a;
   --pine-on: #ffffff;
-  --accent: #a9bcf5;
+  --accent: #ff8a65;
   --accent-tint: #3a1b12;
   --border-radius: 12px;
   --border-radius-lg: 20px;
@@ -362,10 +362,9 @@ html[data-theme="dark"] .theme-toggle-thumb {
   flex: 1;
   justify-content: flex-start;
   flex-wrap: wrap;
-  justify-content: center;
 }
 .site-nav a {
-  padding: 10px 12px;
+  padding: 8px 12px;
   border-radius: var(--border-radius);
   color: var(--ink-2);
   font-size: 0.95rem;
@@ -374,10 +373,6 @@ html[data-theme="dark"] .theme-toggle-thumb {
 .site-nav a:hover {
   color: var(--ink);
   background: var(--surface-2);
-  text-decoration: underline;
-  text-underline-offset: 6px;
-  text-decoration-color: #1e3a8a;
-  text-decoration-thickness: 2.5px;
 }
 .site-nav a[aria-current="page"] {
   color: var(--pine-on);
@@ -3167,3 +3162,22 @@ legend {
   .nav-toggle { height: 48px; width: 44px; margin-right: -10px; }
   .site-nav.is-open { top: 48px; height: calc(100dvh - 48px); }
 }
+
+/* —— logado: o menu de seções vai para o perfil —— */
+.sidebar-nav { display: none; }
+@media (max-width: 900px) {
+  .bar:has(#accountUser:not([hidden])) .nav-toggle { display: none; }
+  .sidebar-nav { display: flex; flex-direction: column; padding: 8px 0 16px; border-bottom: 1px solid var(--line); margin-bottom: 16px; }
+  .sidebar-nav-label { margin: 0 0 6px; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+  .sidebar-nav a {
+    display: flex; align-items: center; justify-content: space-between;
+    min-height: 48px; padding: 0;
+    border-bottom: 1px solid var(--line);
+    font-family: var(--font-serif); font-size: 1.1rem; font-weight: 600;
+    color: var(--ink); background: none;
+  }
+  .sidebar-nav a:last-child { border-bottom: 0; }
+  .sidebar-nav a[aria-current="page"] { color: var(--pine-text-strong); }
+  .sidebar-nav a[aria-current="page"]::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--pine-text); flex: none; }
+}
+@media (max-width: 900px) { .sidebar-nav { margin-inline: -4px; } .sidebar-nav a { padding-inline: 4px; } .sidebar-nav-label { margin-left: 4px; } }
