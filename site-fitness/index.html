@@ -19,9 +19,13 @@
   <script>
     (function () {
       try {
-        var p = localStorage.getItem("healthmeta_tema") || "light";
-        var dark = p === "dark";
-        document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+        var raw = localStorage.getItem("healthmeta_tema");
+        var p = "light";
+        if (raw != null) {
+          try { p = JSON.parse(raw); } catch (e) { p = raw || "light"; }
+          if (p !== "dark" && p !== "light") p = "light";
+        }
+        document.documentElement.setAttribute("data-theme", p);
       } catch (e) {}
     })();
   </script>
@@ -38,6 +42,12 @@
         <span>HealthMeta</span>
       </a>
 
+      <button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-label="Abrir menu" aria-controls="siteNav">
+        <span class="nav-toggle-bar"></span>
+        <span class="nav-toggle-bar"></span>
+        <span class="nav-toggle-bar"></span>
+        <span class="visually-hidden">Menu</span>
+      </button>
       <nav class="site-nav" id="siteNav" aria-label="Principal">
         <a href="#aprender" data-link="aprender">Aprender</a>
         <a href="#frutas" data-link="frutas">Frutas</a>
@@ -47,18 +57,25 @@
         <a href="#treinos" data-link="treinos">Treinos</a>
         <a href="#boas-praticas" data-link="boas-praticas">Boas práticas</a>
         <a href="#historico" data-link="historico" data-auth hidden>Meu histórico</a>
+        <div class="menu-foot">
+          <p class="menu-foot-label">Comece por aqui</p>
+          <a class="btn btn-primary" href="#calculadora">Calcular meu IMC</a>
+          <a class="btn btn-ghost" href="#entrar">Criar conta grátis</a>
+        </div>
       </nav>
 
       <div class="account" id="account">
-        <button class="theme-toggle" id="themeToggle" type="button" aria-label="Alternar tema" aria-pressed="false">
+        <button class="theme-toggle" id="themeToggleHeader" type="button" aria-label="Alternar tema" aria-pressed="false">
           <span class="theme-toggle-thumb"></span>
           <span class="visually-hidden" id="themeToggleLabel">Alternar tema</span>
         </button>
-        <a class="btn btn-ghost btn-sm" href="#entrar" id="entrarLink">Entrar</a>
+        <a class="account-signin" href="#entrar" id="entrarLink">Entrar</a>
         <div class="account-user" id="accountUser" hidden>
-          <span class="avatar" id="avatar" aria-hidden="true"></span>
-          <span id="accountName"></span>
-          <button class="btn btn-ghost btn-sm" id="logoutBtn" type="button">Sair</button>
+          <button class="account-trigger" type="button" aria-expanded="false" aria-haspopup="dialog" aria-controls="sidebarPerfil">
+            <span class="avatar" id="avatar" aria-hidden="true"></span>
+            <span id="accountName"></span>
+            <span class="account-chevron" aria-hidden="true"></span>
+          </button>
         </div>
       </div>
     </div>
@@ -76,22 +93,18 @@
 
     <!-- ============ INÍCIO ============ -->
     <section class="view" id="v-inicio" data-view="inicio" aria-labelledby="t-inicio">
-      <div class="wrap hero">
-        <div class="hero-copy">
-          <h1 id="t-inicio">Saiba o que está no seu prato.</h1>
-          <p class="lead">Conceitos de nutrição em linguagem simples, frutas com porções calculadas, bebidas comparadas e um montador de prato. Gratuito, sem cadastro.</p>
+      <div class="hero-full">
+        <img class="hero-bg" src="https://images.pexels.com/photos/34227769/pexels-photo-34227769.jpeg?auto=compress&cs=tinysrgb&w=1920" alt="" fetchpriority="high" />
+        <div class="wrap hero-inner">
+          <p class="hero-pill">Educação nutricional gratuita</p>
+          <h1 id="t-inicio">Entenda o que você come.</h1>
+          <p class="hero-sub">Conceitos de nutrição em linguagem simples, porções de frutas, bebidas comparadas e um montador de prato. Sem cadastro para começar.</p>
           <div class="actions">
-            <a class="btn btn-primary" href="#pratos">Montar um prato</a>
-            <a class="btn btn-ghost" href="#aprender">Começar pelos conceitos</a>
+            <a class="btn hero-btn" href="#calculadora">Calcular meu IMC</a>
+            <a class="btn hero-btn-ghost" href="#pratos">Ver pratos</a>
           </div>
-          <p class="fineprint">Conteúdo educativo. Não substitui um nutricionista ou médico.</p>
+          <p class="hero-note">Conteúdo educativo. Não substitui um nutricionista ou médico.</p>
         </div>
-        <figure class="hero-media">
-          <div class="media media-hero">
-            <img src="https://images.pexels.com/photos/34227769/pexels-photo-34227769.jpeg?auto=compress&cs=tinysrgb&w=1200" alt="Prato com frango grelhado, batata-doce, couve e arroz" width="1200" height="1500" fetchpriority="high" />
-          </div>
-          <figcaption>Almoço de referência: metade vegetais, um quarto proteína e um quarto carboidrato.</figcaption>
-        </figure>
       </div>
 
       <div class="wrap">
@@ -366,24 +379,77 @@
     <!-- ============ ENTRAR ============ -->
     <section class="view" id="v-entrar" data-view="entrar" aria-labelledby="t-entrar">
       <div class="wrap page-pad narrow">
-        <h1 id="t-entrar" class="page-title">Guarde seu histórico de IMC</h1>
-        <p class="muted">A conta fica só neste navegador. Sem ela, todo o resto do site continua disponível.</p>
-        <div class="seg" role="tablist" aria-label="Entrar ou criar conta">
-          <button type="button" role="tab" class="seg-btn is-on" data-auth-tab="entrar" aria-selected="true">Entrar</button>
-          <button type="button" role="tab" class="seg-btn" data-auth-tab="criar" aria-selected="false">Criar conta</button>
+        <div class="auth-layout">
+          <div class="auth-panel">
+            <div class="auth-brand">
+              <h1 class="auth-title" id="t-entrar">Sua conta</h1>
+              <p class="auth-lede">Guarde seu histórico de IMC e os pratos que montar. Os dados ficam neste navegador.</p>
+            </div>
+            <div class="plate-bar" role="img" aria-label="Metade vegetais, um quarto proteína e um quarto carboidrato">
+              <div class="pb-veg"><b>½</b> Vegetais</div>
+              <div class="pb-prot"><b>¼</b> Proteína</div>
+              <div class="pb-carb"><b>¼</b> Carboidrato</div>
+            </div>
+            <p class="auth-caption">Referência para montar o almoço.</p>
+          </div>
+
+          <div class="auth-wrap">
+          <div class="auth-tabs">
+            <button type="button" role="tab" class="seg-btn is-on" data-auth-tab="entrar" aria-selected="true">Entrar</button>
+            <button type="button" role="tab" class="seg-btn" data-auth-tab="criar" aria-selected="false">Criar conta</button>
+          </div>
+
+          <form class="auth-form" id="loginForm">
+            <div class="field-row">
+              <label class="field"><span>E-mail</span><input id="loginEmail" name="email" type="email" autocomplete="email" required /></label>
+              <p class="field-error" id="erroLoginEmail" role="alert" hidden></p>
+            </div>
+            <div class="field-row">
+              <label class="field"><span>Senha</span>
+                <span class="senha-field">
+                  <input id="loginSenha" name="senha" type="password" autocomplete="current-password" required />
+                  <button type="button" class="senha-toggle" id="toggleLoginSenha" aria-pressed="false" aria-label="Mostrar senha">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
+                </span>
+              </label>
+              <p class="field-error" id="erroLoginSenha" role="alert" hidden></p>
+              <p class="fineprint" id="avisoSemRecuperacao">Sua conta fica neste navegador e não tem recuperação por e-mail.</p>
+            </div>
+            <p class="field-error" id="authMsg" role="alert" hidden></p>
+            <button class="btn btn-primary btn-block" type="submit">Entrar</button>
+            <p class="auth-divider"><span>ou</span></p>
+            <button class="btn btn-ghost btn-block" type="button" id="btnCriarConta">Criar uma conta</button>
+          </form>
+
+          <form class="auth-form" id="cadForm" hidden>
+            <div class="field-row">
+              <label class="field"><span>Nome completo</span><input id="cadNome" name="nome" type="text" autocomplete="name" required /></label>
+            </div>
+            <div class="field-row">
+              <label class="field"><span>E-mail</span><input id="cadEmail" name="email" type="email" autocomplete="email" required /></label>
+              <p class="field-error" id="erroCadEmail" role="alert" hidden></p>
+            </div>
+            <div class="field-row">
+              <label class="field"><span>Senha</span>
+                <span class="senha-field">
+                  <input id="cadSenha" name="senha" type="password" minlength="6" autocomplete="new-password" required />
+                  <button type="button" class="senha-toggle" id="toggleCadSenha" aria-pressed="false" aria-label="Mostrar senha">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
+                  <small class="field-hint">Use pelo menos 6 caracteres.</small>
+                </span>
+              </label>
+              <p class="field-error" id="erroCadSenha" role="alert" hidden></p>
+            </div>
+            <button class="btn btn-primary btn-block" type="submit">Criar conta</button>
+            <p class="auth-divider"><span>ou</span></p>
+            <button class="btn btn-ghost btn-block" type="button" id="btnVoltarLogin">Voltar ao login</button>
+          </form>
+
+          <p class="auth-note">Ao criar uma conta, você concorda com nossos termos. Seus dados não são compartilhados.</p>
         </div>
-        <form class="auth-form" id="loginForm">
-          <label class="field"><span>E-mail</span><input name="email" type="email" autocomplete="email" required /></label>
-          <label class="field"><span>Senha</span><input name="senha" type="password" autocomplete="current-password" required /></label>
-          <button class="btn btn-primary" type="submit">Entrar</button>
-        </form>
-        <form class="auth-form" id="cadForm" hidden>
-          <label class="field"><span>Nome</span><input name="nome" type="text" autocomplete="name" required /></label>
-          <label class="field"><span>E-mail</span><input name="email" type="email" autocomplete="email" required /></label>
-          <label class="field"><span>Senha (mínimo de 6 caracteres)</span><input name="senha" type="password" minlength="6" autocomplete="new-password" required /></label>
-          <button class="btn btn-primary" type="submit">Criar conta</button>
-        </form>
-        <p class="field-error" id="authMsg" role="alert" hidden></p>
+        </div>
       </div>
     </section>
 
@@ -407,12 +473,16 @@
         </div>
       </div>
     </section>
+
   </main>
 
   <footer class="site-footer">
     <div class="wrap foot">
       <div>
-        <p class="brand-foot">HealthMeta</p>
+        <div class="brand-foot-wrap">
+          <img class="logo-foot" src="assets/logo.png" width="28" height="28" alt="" />
+          <p class="brand-foot">HealthMeta</p>
+        </div>
         <p class="muted small">Conteúdo educativo sobre alimentação, atividade física e hidratação. Gratuito, sem cadastro obrigatório.</p>
       </div>
       <nav class="foot-nav" aria-label="Rodapé">
@@ -427,7 +497,159 @@
     </div>
   </footer>
 
+
+  <!-- ============ MENU LATERAL (PERFIL) ============ -->
+  <div class="sidebar-overlay" id="sidebarOverlay" hidden></div>
+  <aside class="sidebar" id="sidebarPerfil" hidden role="dialog" aria-modal="true" aria-labelledby="sidebarName">
+    <button class="sidebar-close" id="sidebarClose" type="button" aria-label="Fechar menu">
+      <span class="visually-hidden">Fechar</span>
+      <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+    </button>
+
+    <div class="sidebar-head">
+      <div class="avatar-row">
+        <div class="sidebar-avatar">
+          <span class="avatar" id="sidebarAvatar" aria-hidden="true"></span>
+        </div>
+        <div class="sidebar-ident">
+          <h2 id="sidebarName"></h2>
+          <p class="muted" id="sidebarEmail"></p>
+          <p class="fineprint" id="sidebarMember">Membro desde: —</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar-stats">
+      <h3 class="sidebar-stats-title">Suas atividades</h3>
+      <div class="stats-grid">
+        <div class="stat">
+          <span class="stat-value" id="sidebarStatImc">—</span>
+          <span class="stat-label">Último IMC</span>
+        </div>
+        <div class="stat">
+          <span class="stat-value" id="sidebarStatCalculos">0</span>
+          <span class="stat-label">Cálculos salvos</span>
+        </div>
+        <div class="stat">
+          <span class="stat-value" id="sidebarStatPratos">0</span>
+          <span class="stat-label">Pratos salvos</span>
+        </div>
+        <div class="stat">
+          <span class="stat-value" id="sidebarStatFavoritas">0</span>
+          <span class="stat-label">Frutas favoritas</span>
+        </div>
+      </div>
+      <p class="sidebar-empty" id="sidebarEmpty" hidden>
+        Você ainda não tem cálculos salvos. <a href="#calculadora">Calcule seu IMC</a> para começar.
+      </p>
+    </div>
+
+    <nav class="sidebar-nav" aria-label="Opções do perfil">
+      <a class="sidebar-item" href="#historico" data-auth>
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+        <span class="sidebar-item-label">Meu histórico</span>
+      </a>
+      <button class="sidebar-item" id="sidebarLogoutBtn" type="button">
+        <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+        <span class="sidebar-item-label">Sair da conta</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-divider"></div>
+
+    <div class="sidebar-theme">
+      <div class="theme-row">
+        <span class="theme-label">Tema do site</span>
+        <button class="theme-toggle" id="themeToggleSidebar" type="button" aria-label="Alternar tema" aria-pressed="false">
+          <span class="theme-toggle-thumb"></span>
+        </button>
+        <span class="theme-current" id="sidebarThemeCurrent">Claro</span>
+      </div>
+    </div>
+
+  </aside>
+
   <script src="js/data.js"></script>
   <script src="js/app.js"></script>
+
+  <script>
+    (function () {
+      const header = document.querySelector('.site-header');
+      if (!header) return;
+      let lastY = window.scrollY;
+      let ticking = false;
+      function onScroll() {
+        const y = window.scrollY;
+        if (y > lastY && y > 80) header.classList.add('is-hidden');
+        else header.classList.remove('is-hidden');
+        lastY = y;
+        ticking = false;
+      }
+      window.addEventListener('scroll', () => {
+        if (!ticking) {
+          window.requestAnimationFrame(onScroll);
+          ticking = true;
+        }
+      }, { passive: true });
+    })();
+
+    (function () {
+      const overlay = document.getElementById('sidebarOverlay');
+      const sidebar = document.getElementById('sidebarPerfil');
+      const closeBtn = document.getElementById('sidebarClose');
+      const trigger = document.querySelector('.account-trigger');
+
+      function focusables() {
+        return [...(sidebar ? sidebar.querySelectorAll('a, button') : [])].filter((el) => !el.hasAttribute('hidden') && !el.closest('[hidden]'));
+      }
+      function openSidebar() {
+        if (!sidebar || !overlay) return;
+        sidebar.hidden = false;
+        overlay.hidden = false;
+        document.body.style.overflow = 'hidden';
+        if (trigger) trigger.setAttribute('aria-expanded', 'true');
+        const cb = document.getElementById('sidebarClose');
+        if (cb) cb.focus({ preventScroll: true });
+      }
+      function closeSidebar() {
+        if (!sidebar || !overlay) return;
+        sidebar.hidden = true;
+        overlay.hidden = true;
+        document.body.style.overflow = '';
+        if (trigger) {
+          trigger.setAttribute('aria-expanded', 'false');
+          trigger.focus({ preventScroll: true });
+        }
+      }
+
+      if (trigger) trigger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const u = document.getElementById('accountUser');
+        if (u && !u.hidden) {
+          if (typeof preencherSidebar === 'function') preencherSidebar();
+          openSidebar();
+        }
+      });
+      if (closeBtn) closeBtn.addEventListener('click', closeSidebar);
+      if (overlay) overlay.addEventListener('click', closeSidebar);
+      sidebar.querySelectorAll('.sidebar-item').forEach((item) => {
+        item.addEventListener('click', closeSidebar);
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeSidebar();
+        if (e.key === 'Tab' && sidebar && !sidebar.hidden) {
+          const els = focusables();
+          if (!els.length) return;
+          e.preventDefault();
+          const i = els.indexOf(document.activeElement);
+          let next;
+          if (e.shiftKey) next = i <= 0 ? els[els.length - 1] : els[i - 1];
+          else next = i >= els.length - 1 ? els[0] : els[i + 1];
+          next.focus({ preventScroll: true });
+        }
+      });
+      window.closeSidebar = closeSidebar;
+    })();
+  </script>
 </body>
 </html>

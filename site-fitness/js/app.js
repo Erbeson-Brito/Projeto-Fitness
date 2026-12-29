@@ -108,6 +108,7 @@
     const u = usuarioAtual();
     $("#entrarLink").hidden = !!u;
     $("#accountUser").hidden = !u;
+    $("#themeToggleHeader").hidden = !!u;
     $$("[data-auth]").forEach((a) => { a.hidden = !u; });
     if (u) {
       $("#accountName").textContent = u.nome.split(" ")[0];
@@ -164,6 +165,11 @@
       if (a.dataset.link === rota) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
     });
+    const entrarLink = $("#entrarLink");
+    if (entrarLink) {
+      if (rota === "entrar") entrarLink.setAttribute("aria-current", "page");
+      else entrarLink.removeAttribute("aria-current");
+    }
     document.title = TITULOS[rota];
     fecharMenu();
     RENDER[rota](sub);
@@ -175,9 +181,10 @@
 
   function fecharMenu() {
     const nav = $("#siteNav");
-    const nt = $("#navToggle");
+    const nt = $("#nav-toggle");
     if (nav) nav.classList.remove("is-open");
     if (nt) nt.setAttribute("aria-expanded", "false");
+    if (typeof window.closeSidebar === "function") window.closeSidebar();
   }
 
   /* ---------- imagens e cartões de prato ---------- */
@@ -637,46 +644,115 @@
 
   /* ---------- ENTRAR ---------- */
   function initEntrar() {
-    $$("[data-auth-tab]").forEach((b) => b.addEventListener("click", () => {
-      const criar = b.dataset.authTab === "criar";
-      $$("[data-auth-tab]").forEach((x) => { const on = x === b; x.classList.toggle("is-on", on); x.setAttribute("aria-selected", on ? "true" : "false"); });
-      $("#loginForm").hidden = criar;
-      $("#cadForm").hidden = !criar;
+    const loginForm = $("#loginForm");
+    const cadForm = $("#cadForm");
+    const authMsgEl = $("#authMsg");
+    const btnCriar = $("#btnCriarConta");
+    const btnVoltar = $("#btnVoltarLogin");
+
+    function authMsg(texto) {
+      authMsgEl.textContent = texto || "";
+      authMsgEl.hidden = !texto;
+    }
+    function colocarAuthMsg() {
+      const ativo = loginForm.hidden ? cadForm : loginForm;
+      const btn = ativo.querySelector('button[type="submit"]');
+      if (authMsgEl && btn && authMsgEl.parentElement !== ativo) btn.before(authMsgEl);
+    }
+    function setAuthTab(tab) {
+      $$("[data-auth-tab]").forEach((x) => {
+        const on = x.dataset.authTab === tab;
+        x.classList.toggle("is-on", on);
+        x.setAttribute("aria-selected", on ? "true" : "false");
+      });
+      loginForm.hidden = tab !== "entrar";
+      cadForm.hidden = tab !== "criar";
+      colocarAuthMsg();
       authMsg("");
+    }
+    $$("[data-auth-tab]").forEach((b) => b.addEventListener("click", () => {
+      setAuthTab(b.dataset.authTab);
     }));
-    $("#loginForm").addEventListener("submit", async (e) => {
+    if (btnCriar) btnCriar.addEventListener("click", () => setAuthTab("criar"));
+    if (btnVoltar) btnVoltar.addEventListener("click", () => setAuthTab("entrar"));
+
+    function validaEmail(v) { return /[^@\s]+@[^@\s]+\.[^@\s]+/.test(v); }
+    function validaSenha(v) { return v.length >= 6; }
+
+    function configurarCampo(input, errId, valida, msg) {
+      const err = document.getElementById(errId);
+      if (!input || !err) return;
+      input.addEventListener("blur", () => {
+        input.removeAttribute("aria-invalid");
+        err.hidden = true;
+        if (!input.value) return;
+        if (!valida(input.value)) {
+          input.setAttribute("aria-invalid", "true");
+          err.textContent = msg;
+          err.hidden = false;
+        }
+      });
+      input.addEventListener("input", () => {
+        input.removeAttribute("aria-invalid");
+        err.hidden = true;
+        authMsg("");
+      });
+    }
+    configurarCampo(loginForm.email, "erroLoginEmail", validaEmail, "Informe um e-mail válido, com @ e domínio (ex.: nome@exemplo.com).");
+    configurarCampo(loginForm.senha, "erroLoginSenha", validaSenha, "A senha precisa de pelo menos 6 caracteres.");
+    configurarCampo(cadForm.email, "erroCadEmail", validaEmail, "Informe um e-mail válido, com @ e domínio (ex.: nome@exemplo.com).");
+    configurarCampo(cadForm.senha, "erroCadSenha", validaSenha, "A senha precisa de pelo menos 6 caracteres.");
+
+    [loginForm, cadForm].forEach((form) => {
+      form.addEventListener("input", () => authMsg(""));
+    });
+
+    function instalarToggle(btnId, inputId) {
+      const btn = document.getElementById(btnId);
+      const input = document.getElementById(inputId);
+      if (!btn || !input) return;
+      btn.addEventListener("click", () => {
+        const mostrando = input.type === "text";
+        input.type = mostrando ? "password" : "text";
+        btn.setAttribute("aria-pressed", mostrando ? "false" : "true");
+        btn.setAttribute("aria-label", mostrando ? "Mostrar senha" : "Ocultar senha");
+      });
+    }
+    instalarToggle("toggleLoginSenha", "loginSenha");
+    instalarToggle("toggleCadSenha", "cadSenha");
+
+    loginForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const email = e.target.email.value.trim().toLowerCase();
-      const senha = e.target.senha.value;
+      authMsg("");
+      const email = loginForm.email.value.trim().toLowerCase();
+      const senha = loginForm.senha.value;
       const users = store.get(KEYS.users, {});
       if (!users[email]) return authMsg("E-mail ou senha incorretos.");
       const hash = await hashSenha(email, senha);
       if (users[email].hash !== hash) return authMsg("E-mail ou senha incorretos.");
       store.set(KEYS.session, email);
-      e.target.reset();
+      loginForm.senha.type = "password";
+      loginForm.reset();
       atualizarCabecalho();
       location.hash = "#inicio";
     });
-    $("#cadForm").addEventListener("submit", async (e) => {
+    cadForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const nome = e.target.nome.value.trim();
-      const email = e.target.email.value.trim().toLowerCase();
-      const senha = e.target.senha.value;
-      if (!nome || !email.includes("@") || senha.length < 6) return authMsg("Preencha nome, um e-mail válido e uma senha de pelo menos 6 caracteres.");
+      authMsg("");
+      const nome = cadForm.nome.value.trim();
+      const email = cadForm.email.value.trim().toLowerCase();
+      const senha = cadForm.senha.value;
+      if (!nome || !validaEmail(email) || !validaSenha(senha)) return authMsg("Preencha nome, um e-mail válido e uma senha de pelo menos 6 caracteres.");
       const users = store.get(KEYS.users, {});
       if (users[email]) return authMsg("Já existe uma conta com este e-mail.");
-      users[email] = { nome, hash: await hashSenha(email, senha) };
+      users[email] = { nome, hash: await hashSenha(email, senha), cadastroEm: hoje() };
       store.set(KEYS.users, users);
       store.set(KEYS.session, email);
-      e.target.reset();
+      cadForm.senha.type = "password";
+      cadForm.reset();
       atualizarCabecalho();
       location.hash = "#calculadora";
     });
-  }
-  function authMsg(texto) {
-    const p = $("#authMsg");
-    p.textContent = texto;
-    p.hidden = !texto;
   }
 
   /* ---------- HISTÓRICO e conta ---------- */
@@ -697,7 +773,15 @@
       atualizarCabecalho();
       location.hash = "#inicio";
     });
-    $("#logoutBtn").addEventListener("click", () => {
+    const btnLogout = $("#logoutBtn");
+    if (btnLogout) btnLogout.addEventListener("click", () => {
+      store.del(KEYS.session);
+      store.del(KEYS.imc);
+      atualizarCabecalho();
+      location.hash = "#inicio";
+    });
+    const sbLogout = $("#sidebarLogoutBtn");
+    if (sbLogout) sbLogout.addEventListener("click", () => {
       store.del(KEYS.session);
       store.del(KEYS.imc);
       atualizarCabecalho();
@@ -740,17 +824,61 @@
     document.documentElement.setAttribute("data-theme", escuro ? "dark" : "light");
   }
   function initTema() {
-    const btn = $("#themeToggle");
+    const headerBtn = $("#themeToggleHeader");
+    const sidebarBtn = $("#themeToggleSidebar");
     let pref = store.get(TEMA_KEY, "light");
     if (pref !== "dark" && pref !== "light") pref = "light";
     document.documentElement.setAttribute("data-theme", pref);
-    btn.setAttribute("aria-pressed", pref === "dark");
-    btn.addEventListener("click", () => {
-      pref = pref === "dark" ? "light" : "dark";
-      document.documentElement.setAttribute("data-theme", pref);
-      btn.setAttribute("aria-pressed", pref === "dark");
-      store.set(TEMA_KEY, pref);
+    [headerBtn, sidebarBtn].forEach((b) => {
+      if (!b) return;
+      b.setAttribute("aria-pressed", pref === "dark");
+      const t = b.querySelector(".theme-toggle-thumb");
+      if (t) { t.style.transform = pref === "dark" ? "translateX(20px)" : "translateX(0)"; t.style.background = pref === "dark" ? "var(--accent)" : "var(--pine)"; }
     });
+    function aplicar(next) {
+      document.documentElement.setAttribute("data-theme", next);
+      const lbl = $("#themeCurrent") || $("#sidebarThemeCurrent");
+      if (lbl) lbl.textContent = next === "dark" ? "Escuro" : "Claro";
+      [headerBtn, sidebarBtn].forEach((b) => {
+        if (!b) return;
+        b.setAttribute("aria-pressed", next === "dark");
+        const t = b.querySelector(".theme-toggle-thumb");
+        if (t) { t.style.transform = next === "dark" ? "translateX(20px)" : "translateX(0)"; t.style.background = next === "dark" ? "var(--accent)" : "var(--pine)"; }
+      });
+    }
+    if (headerBtn) headerBtn.addEventListener("click", () => { const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"; aplicar(next); store.set(TEMA_KEY, next); });
+    if (sidebarBtn) sidebarBtn.addEventListener("click", () => { const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"; aplicar(next); store.set(TEMA_KEY, next); });
+  }
+
+  /* ---------- SIDEBAR DE PERFIL ---------- */
+  function preencherSidebar() {
+    const u = usuarioAtual();
+    if (!u) return;
+    const users = store.get(KEYS.users, {});
+    const ud = users[u.email] || {};
+    const nomeEl = $("#sidebarName");
+    const emailEl = $("#sidebarEmail");
+    const memberEl = $("#sidebarMember");
+    const avatarEl = $("#sidebarAvatar");
+    if (nomeEl) nomeEl.textContent = u.nome || u.email;
+    if (emailEl) emailEl.textContent = u.email;
+    if (memberEl) memberEl.textContent = ud.cadastroEm ? "Membro desde: " + ud.cadastroEm : "Membro desde: —";
+    if (avatarEl) avatarEl.textContent = u.nome.trim().charAt(0).toUpperCase();
+
+    const s = imcSalvo();
+    const hist = historicoDe(u.email);
+    const el = (id, v) => { const n = $(id); if (n) n.textContent = v; };
+    let imcTexto = "—";
+    if (s) {
+      imcTexto = fmt(s.imc, 1);
+      if (s.ts) imcTexto = imcTexto + " · " + new Date(s.ts).toLocaleDateString("pt-BR");
+    }
+    el("#sidebarStatImc", imcTexto);
+    el("#sidebarStatCalculos", hist.length);
+    el("#sidebarStatPratos", store.get(KEYS.meusPratos, []).length);
+    el("#sidebarStatFavoritas", store.get(KEYS.favFrutas, []).length);
+    const empty = $("#sidebarEmpty");
+    if (empty) empty.hidden = hist.length > 0;
   }
 
   function init() {
@@ -762,7 +890,7 @@
     initTreinos();
     initEntrar();
     initHistorico();
-    const nt = $("#navToggle");
+    const nt = $("#nav-toggle");
     if (nt) {
       nt.addEventListener("click", () => {
         const abriu = !$("#siteNav").classList.contains("is-open");
@@ -773,6 +901,9 @@
     window.addEventListener("hashchange", rotear);
     rotear();
   }
+
+  window.usuarioAtual = usuarioAtual;
+  window.preencherSidebar = preencherSidebar;
 
   try {
     init();
