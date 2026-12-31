@@ -507,10 +507,10 @@
     lista = lista.map((x) => x.b);
     $("#bebidasTabela").replaceChildren(...lista.map((b) => h("tr", { class: recomendadoBebida(b, chave) ? "destaque" : null },
       h("td", null, b.nome, recomendadoBebida(b, chave) ? h("span", { class: "tag-imc" }, "Indicada pela sua faixa") : null),
-      h("td", null, b.porcao),
-      h("td", null, b.kcal),
-      h("td", null, b.acucar),
-      h("td", null, b.cafeina))));
+      h("td", { "data-label": "Porção" }, b.porcao),
+      h("td", { "data-label": "Calorias" }, b.kcal),
+      h("td", { "data-label": "Açúcar" }, b.acucar),
+      h("td", { "data-label": "Cafeína" }, b.cafeina))));
     $("#bebidasLista").replaceChildren(...lista.map((b) => h("article", { class: "drink" },
       h("div", { class: "media" }, h("img", { src: b.foto, alt: b.nome, width: 800, height: 600, loading: "lazy", onload: fadeIn, onerror: hideImg })),
       h("div", null,
@@ -571,15 +571,22 @@
       h("p", { class: "imc-faixa" }, F.nome),
       h("p", { class: "imc-sub" }, "Faixa de referência: " + F.faixa + ". Objetivo geral: " + F.objetivo.toLowerCase() + "."),
       h("div", { class: "escala", role: "img", "aria-label": "Escala do IMC, com a marcação em " + fmt(r.imc, 1) },
-        h("div", { class: "escala-barra" }, h("span"), h("span"), h("span"), h("span")),
+        h("div", { class: "escala-barra" }, h("span", { class: "z1" }), h("span", { class: "z2" }), h("span", { class: "z3" }), h("span", { class: "z4" })),
         h("span", { class: "escala-marca", style: "left:" + pos + "%" }),
-        h("div", { class: "escala-legenda" }, h("span", null, "Abaixo"), h("span", null, "Normal"), h("span", null, "Sobrepeso"), h("span", null, "Obesidade"))),
+        h("div", { class: "escala-legenda" },
+          h("span", null, h("b", null, "Abaixo"), h("small", null, "< 18,5")),
+          h("span", null, h("b", null, "Normal"), h("small", null, "18,5 a 24,9")),
+          h("span", null, h("b", null, "Sobrepeso"), h("small", null, "25 a 29,9")),
+          h("span", null, h("b", null, "Obesidade"), h("small", null, "30 ou mais")))),
+    );
+    const orient = $("#imcOrientacao");
+    orient.hidden = false;
+    orient.replaceChildren(h("div", { class: "calc-orient-card" },
       h("div", { class: "calc-cols" },
         h("div", null, h("h3", null, "O que fazer"), h("ul", null, F.acoes.map((a) => h("li", null, a)))),
         h("div", null, h("h3", null, "Alimentação"), h("ul", null, F.alimentacao.map((a) => h("li", null, a))))),
-      h("p", { style: "margin-top:28px" }, F.ganhar),
-      h("p", { class: "aviso-imc" }, F.atencao + " O IMC não diferencia massa muscular de gordura e não substitui uma avaliação de saúde. Veja também a seção ", h("a", { href: "#treinos" }, "Treinos"), ".")
-    );
+      h("p", { class: "calc-orient-ganhar" }, F.ganhar),
+      h("p", { class: "aviso-imc" }, F.atencao + " O IMC não diferencia massa muscular de gordura e não substitui uma avaliação de saúde. Veja também a seção ", h("a", { href: "#treinos" }, "Treinos"), ".")));
   }
 
   /* ---------- TREINOS ---------- */
@@ -833,7 +840,7 @@
       if (!b) return;
       b.setAttribute("aria-pressed", pref === "dark");
       const t = b.querySelector(".theme-toggle-thumb");
-      if (t) { t.style.transform = pref === "dark" ? "translateX(20px)" : "translateX(0)"; t.style.background = pref === "dark" ? "var(--accent)" : "var(--pine)"; }
+      if (t) { t.style.transform = pref === "dark" ? "translateX(20px)" : "translateX(0)"; t.style.background = pref === "dark" ? "#93c5fd" : "var(--pine)"; }
     });
     function aplicar(next) {
       document.documentElement.setAttribute("data-theme", next);
@@ -843,7 +850,7 @@
         if (!b) return;
         b.setAttribute("aria-pressed", next === "dark");
         const t = b.querySelector(".theme-toggle-thumb");
-        if (t) { t.style.transform = next === "dark" ? "translateX(20px)" : "translateX(0)"; t.style.background = next === "dark" ? "var(--accent)" : "var(--pine)"; }
+        if (t) { t.style.transform = next === "dark" ? "translateX(20px)" : "translateX(0)"; t.style.background = next === "dark" ? "#93c5fd" : "var(--pine)"; }
       });
     }
     if (headerBtn) headerBtn.addEventListener("click", () => { const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"; aplicar(next); store.set(TEMA_KEY, next); });

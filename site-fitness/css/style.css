@@ -316,7 +316,7 @@ p:last-child {
 }
 html[data-theme="dark"] .theme-toggle-thumb {
   transform: translateX(20px);
-  background: var(--accent);
+  background: #93c5fd;
 }
 
 /* —— cabeçalho —— */
@@ -1569,36 +1569,55 @@ html[data-theme="dark"] .theme-toggle-thumb {
   line-height: 1.55;
 }
 .escala {
-  margin: 2px 0 6px;
+  position: relative;
+  margin: 4px 0 8px;
+}
+/* as faixas ocupam a escala real: 15 a 40 de IMC, com as larguras de cada faixa */
+.escala-barra,
+.escala-legenda {
+  display: grid;
+  grid-template-columns: 14fr 26fr 20fr 40fr;
 }
 .escala-barra {
-  display: flex;
   height: 10px;
-  border-radius: 6px;
-  overflow: hidden;
-  border: 1px solid var(--line-2);
-  background: var(--surface-2);
+  gap: 3px;
 }
 .escala-barra span {
-  flex: 1;
+  border-radius: 999px;
 }
+.escala-barra .z1 { background: #93c5fd; }
+.escala-barra .z2 { background: var(--pine); }
+.escala-barra .z3 { background: #d97706; }
+.escala-barra .z4 { background: #b91c1c; }
 .escala-marca {
-  position: relative;
-  top: -7px;
-  width: 14px;
-  height: 14px;
+  position: absolute;
+  top: -4px;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
   border-radius: 50%;
-  background: var(--ink);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ink) 25%, transparent);
+  background: var(--surface);
+  border: 3px solid var(--ink);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.18);
 }
 .escala-legenda {
+  gap: 3px;
+  margin-top: 12px;
+}
+.escala-legenda span {
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.escala-legenda b {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.escala-legenda small {
   font-size: 0.75rem;
   color: var(--muted);
-  margin-top: 7px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 .calc-cols {
   display: grid;
@@ -2893,12 +2912,6 @@ legend {
   color: var(--ink);
   font-size: 0.92rem;
 }
-.auth-note {
-  margin-top: 24px;
-  text-align: left;
-  font-size: 0.85rem;
-  color: var(--muted);
-}
 
 @media (max-width: 560px) {
   .sidebar-head { padding: 32px 20px 20px; }
@@ -2922,7 +2935,7 @@ legend {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 400px;
     column-gap: 72px;
-    align-items: start;
+    align-items: center;
   }
   .auth-wrap { max-width: none; margin: 0; width: 100%; }
   .auth-panel { margin: 0; }
@@ -3181,3 +3194,108 @@ legend {
   .sidebar-nav a[aria-current="page"]::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--pine-text); flex: none; }
 }
 @media (max-width: 900px) { .sidebar-nav { margin-inline: -4px; } .sidebar-nav a { padding-inline: 4px; } .sidebar-nav-label { margin-left: 4px; } }
+
+/* —— bebidas: tabela vira cards no celular —— */
+@media (max-width: 560px) {
+  #v-bebidas .compare thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  #v-bebidas .compare,
+  #v-bebidas .compare tbody,
+  #v-bebidas .compare tr,
+  #v-bebidas .compare td { display: block; width: 100%; }
+  #v-bebidas .compare tr { padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  #v-bebidas .compare tr:last-child { border-bottom: 0; }
+  #v-bebidas .compare td { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; border: 0; }
+  #v-bebidas .compare td:first-child { font-weight: 600; font-size: 1rem; padding-bottom: 8px; }
+  #v-bebidas .compare td[data-label]::before { content: attr(data-label); color: var(--muted); font-size: 0.85rem; }
+}
+
+/* —— perfil: lista de seções alinhada à margem do cabeçalho —— */
+@media (max-width: 900px) {
+  .sidebar-nav { margin-inline: 0; padding: 8px 20px 16px; }
+  .sidebar-nav-label { margin-left: 0; }
+  .sidebar-nav a { padding-inline: 0; }
+}
+@media (max-width: 560px) {
+  .sidebar-nav { padding-inline: 20px; }
+}
+
+/* —— menu mobile: uma coluna só, mesmo em janelas baixas —— */
+@media (max-width: 900px) {
+  .site-nav.is-open { flex-wrap: nowrap; }
+  .site-nav.is-open > * { width: 100%; flex: none; }
+}
+
+/* —— início: a foto sobe por trás do cabeçalho (transparente só nessa tela) —— */
+body:has(#v-inicio.is-active) .site-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  background: transparent;
+  border-bottom-color: transparent;
+  backdrop-filter: none;
+  z-index: 60;
+}
+body:has(#v-inicio.is-active) .site-header .brand,
+body:has(#v-inicio.is-active) .site-header .site-nav a,
+body:has(#v-inicio.is-active) .site-header .account-signin {
+  color: #fff;
+}
+body:has(#v-inicio.is-active) .site-header .site-nav a[aria-current="page"] { color: #fff; }
+body:has(#v-inicio.is-active) .site-header .account-signin {
+  background: #fff;
+  border-color: #fff;
+  color: #0b1530;
+}
+body:has(#v-inicio.is-active) .site-header .nav-toggle-bar { background: #fff; }
+body:has(#v-inicio.is-active) .site-header .bar:has(.site-nav.is-open) .nav-toggle-bar { background: var(--ink); }
+body:has(#v-inicio.is-active) .site-header .bar:has(.site-nav.is-open) .brand { color: var(--ink); }
+body:has(#v-inicio.is-active) .site-header .bar:has(.site-nav.is-open) .account-signin { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+body:has(#v-inicio.is-active) .site-header .site-nav.is-open a { color: var(--ink); }
+body:has(#v-inicio.is-active) .site-header .site-nav.is-open a[aria-current="page"] { color: var(--pine-text-strong); }
+
+/* escala do IMC no celular: legenda em duas colunas para os nomes não se encostarem */
+@media (max-width: 560px) {
+  .escala-legenda { grid-template-columns: 1fr 1fr; row-gap: 12px; }
+}
+
+/* —— calculadora de IMC: formulário e resultado com a mesma altura e topo —— */
+.calc { align-items: stretch; }
+.calc-form {
+  border: 1px solid var(--line);
+  border-radius: var(--border-radius-lg);
+  background: var(--surface);
+  padding: 28px;
+}
+
+/* —— calculadora: três blocos (cálculo, resultado com faixas, orientações) —— */
+.calc { align-items: start; }
+.calc-orient { margin-top: 24px; }
+.calc-orient-card {
+  border: 1px solid var(--line);
+  border-radius: var(--border-radius-lg);
+  background: var(--surface);
+  padding: 28px;
+}
+.calc-orient-ganhar {
+  margin: 28px 0 0;
+  font-size: 1.05rem;
+  color: var(--ink);
+}
+@media (max-width: 560px) {
+  .calc-orient-card { padding: 22px 20px; }
+  .calc-cols { grid-template-columns: 1fr; }
+}
+
+/* —— rodapé: sem espaço extra acima, o respiro já vem da última seção —— */
+.foot { margin-top: 0; }
+.site-footer { margin-top: 0; }
+
+/* —— calculadora: o espaço até o rodapé é o mesmo espaço entre os blocos —— */
+#v-calculadora.view > .wrap.page-pad { padding-bottom: 0; }
+#v-calculadora .calc-orient { margin-bottom: 30px; }
+
+/* —— cabeçalho: menu centralizado no desktop —— */
+@media (min-width: 901px) {
+  .site-nav { justify-content: center; }
+}
